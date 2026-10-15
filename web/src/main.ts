@@ -13,7 +13,7 @@ import { bootPack, bootTrace, onRomChange, romState } from './app/rom-api';
 import { parseConfig } from './game/config';
 import { createMatchSession, carry, type MatchSession } from './game/match-session';
 import { InputManager, buildInput, emptyDevices, idleInput, withEscapeAsBack } from './input/input';
-import { createDisplay, fitOptionsFor, resolveScreenKind, resolveScreenMode, screenModeFromUrl } from './render/display';
+import { createDisplay, fitOptionsFor, resolveScreenKind, resolveScreenMode, screenModeFromUrl, SCREEN_W } from './render/display';
 import { present } from './render/fx/present';
 import { SpriteBank } from './render/sprite-bank';
 import { titleScreen } from './screens/title';
@@ -72,6 +72,7 @@ const fxOff = params.get('fx') === '0';
 const urlMode = screenModeFromUrl(location.search);
 const render = (): void => {
   display.refit();   // trocar TELA nas Opções vale na hora
+  display.setBaseWidth(app.screen.baseWidth?.() ?? SCREEN_W);   // fase Clássica PB: base de 320
   useHdArt(resolveHdArt(urlArt), import.meta.env.BASE_URL);
   hdBegin();
   hdBattleBegin();

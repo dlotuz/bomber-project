@@ -11,16 +11,19 @@ export interface Display {
   ctx: CanvasRenderingContext2D; out: CanvasRenderingContext2D; scale(): number; scaleX(): number; layout(): ScreenLayout;
   /** Recalcula o layout se o modo de tela (Opções/URL) mudou desde a última vez; barato, pode ser chamado a cada quadro. */
   refit(): void;
+  /** Troca a largura da base (256 = SNES, 320 = Power); barato se não mudou, pode ser chamado a cada quadro. */
+  setBaseWidth(w: number): void;
 }
 
 /** Como a base vira imagem na tela: `fill` ocupa a janela com escala quebrada; `int` só usa múltiplos inteiros (como
  *  antes); `tv` alarga para 4:3 como a TV, `pixel` mantém os pixels quadrados (8:7). */
 export interface FitOptions { fill: boolean; tv: boolean }
 
-/** Escalas (sx, sy) para a base caber em `w × h` pixels de dispositivo. Pura (testes). */
-export function fitScale(w: number, h: number, o: FitOptions): { sx: number; sy: number } {
-  const ax = o.tv ? TV_ASPECT : 1;
-  let sy = Math.min(h / SCREEN_H, w / (SCREEN_W * ax));
+/** Escalas (sx, sy) para a base `bw × bh` caber em `w × h` pixels de dispositivo. A proporção da TV é a do SNES: só
+ *  vale para a base de 256; nas outras (Power, 320×224) o pixel é quadrado. Pura (testes). */
+export function fitScale(w: number, h: number, o: FitOptions, bw = SCREEN_W, bh = SCREEN_H): { sx: number; sy: number } {
+  const ax = o.tv && bw === SCREEN_W ? TV_ASPECT : 1;
+  let sy = Math.min(h / bh, w / (bw * ax));
   if (!o.fill) sy = Math.floor(sy);
   sy = Math.max(1, sy);
   return { sx: sy * ax, sy };
@@ -53,15 +56,16 @@ export function fitOptionsFor(kind: ScreenKind, search = ''): FitOptions {
 }
 
 /** O #screen ocupa a janela toda (`w × h` px de dispositivo); a imagem do jogo (`gw × gh`, escalas `sx`/`sy`) fica
- *  centrada nele, a partir de (`ox`, `oy`). O resto (laterais no 16:9) é a borda: preta ou o fundo borrado. */
-export interface ScreenLayout { w: number; h: number; sx: number; sy: number; gw: number; gh: number; ox: number; oy: number }
+ *  centrada nele, a partir de (`ox`, `oy`). O resto (laterais no 16:9) é a borda: preta ou o fundo borrado.
+ *  `bw × bh` = tamanho da base desenhada (256×224, ou 320×224 na fase Clássica PB). */
+export interface ScreenLayout { w: number; h: number; sx: number; sy: number; gw: number; gh: number; ox: number; oy: number; bw: number; bh: number }
 
-/** Layout para uma janela de `w × h` px de dispositivo. Pura (testes). */
-export function screenLayout(w: number, h: number, o: FitOptions): ScreenLayout {
-  const { sx, sy } = fitScale(w, h, o);
-  const gw = Math.round(SCREEN_W * sx), gh = Math.round(SCREEN_H * sy);
+/** Layout para uma janela de `w × h` px de dispositivo e uma base `bw × bh`. Pura (testes). */
+export function screenLayout(w: number, h: number, o: FitOptions, bw = SCREEN_W, bh = SCREEN_H): ScreenLayout {
+  const { sx, sy } = fitScale(w, h, o, bw, bh);
+  const gw = Math.round(bw * sx), gh = Math.round(bh * sy);
   const cw = Math.max(Math.round(w), gw), ch = Math.max(Math.round(h), gh);
-  return { w: cw, h: ch, sx, sy, gw, gh, ox: Math.floor((cw - gw) / 2), oy: Math.floor((ch - gh) / 2) };
+  return { w: cw, h: ch, sx, sy, gw, gh, ox: Math.floor((cw - gw) / 2), oy: Math.floor((ch - gh) / 2), bw, bh };
 }
 
 /** Retângulo que cobre a tela `w × h` inteira com uma imagem `gw × gh` ampliada por igual e centrada (o resto sai
@@ -102,11 +106,12 @@ export function createDisplay(canvas: HTMLCanvasElement, getOpts: () => FitOptio
   base = ctx;
   const out = canvas.getContext('2d')!;
   let opts = getOpts();
-  let lay = screenLayout(SCREEN_W, SCREEN_H, opts);
+  let bw = SCREEN_W;
+  let lay = screenLayout(SCREEN_W, SCREEN_H, opts, bw);
   const fit = () => {
     const dpr = window.devicePixelRatio || 1;
     opts = getOpts();
-    lay = screenLayout(window.innerWidth * dpr, window.innerHeight * dpr, opts);
+    lay = screenLayout(window.innerWidth * dpr, window.innerHeight * dpr, opts, bw);
     canvas.width = lay.w;
     canvas.height = lay.h;
     canvas.style.width = `${lay.w / dpr}px`;
@@ -123,7 +128,14 @@ export function createDisplay(canvas: HTMLCanvasElement, getOpts: () => FitOptio
   window.addEventListener('keydown', e => { if (e.key === 'Enter' && e.altKey) { e.preventDefault(); toggleFull(); } });
   canvas.addEventListener('dblclick', toggleFull);
   const refit = () => { const n = getOpts(); if (n.fill !== opts.fill || n.tv !== opts.tv) fit(); };
-  return { ctx, out, scale: () => lay.sy, scaleX: () => lay.sx, layout: () => lay, refit };
+  const setBaseWidth = (w: number) => {
+    if (w === bw) return;
+    bw = w;
+    b.width = w;   // redimensionar o canvas reseta o contexto
+    ctx.imageSmoothingEnabled = false;
+    fit();
+  };
+  return { ctx, out, scale: () => lay.sy, scaleX: () => lay.sx, layout: () => lay, refit, setBaseWidth };
 }
 
 /** Cor 0xRRGGBB de um pixel do canvas de base (`dflt` fora do navegador). */

@@ -1,4 +1,4 @@
-import { SCREEN_H, SCREEN_W, type Display, type ScreenMode } from '../display';
+import type { Display, ScreenMode } from '../display';
 import { drawBackdrop } from './backdrop';
 import { smoothFactor, smoothUpscale } from './smooth-gl';
 import { drawFx, prepareFx } from './draw';
@@ -13,9 +13,10 @@ let mid: CanvasRenderingContext2D | null = null;
 function sharpBase(d: Display): CanvasImageSource {
   const k = Math.max(1, Math.floor(Math.min(d.scale(), d.scaleX())));
   if (k === d.scale() && k === d.scaleX()) return d.ctx.canvas;   // escala inteira e pixel quadrado: direto
-  if (!mid || mid.canvas.width !== SCREEN_W * k) {
+  const bw = d.ctx.canvas.width, bh = d.ctx.canvas.height;
+  if (!mid || mid.canvas.width !== bw * k || mid.canvas.height !== bh * k) {
     const c = document.createElement('canvas');
-    c.width = SCREEN_W * k; c.height = SCREEN_H * k;
+    c.width = bw * k; c.height = bh * k;
     mid = c.getContext('2d')!;
   }
   mid.imageSmoothingEnabled = false;
@@ -51,7 +52,7 @@ export function present(d: Display, frame: FxFrame | null, fade: number, mode: S
   if (frame && prep) {
     out.setTransform(sx, 0, 0, sy, ox, oy);   // os efeitos desenham em pixels de base, rasterizados em resolução nativa
     out.save();
-    out.beginPath(); out.rect(0, 0, SCREEN_W, SCREEN_H); out.clip();   // partículas e sombras não vazam para as bordas
+    out.beginPath(); out.rect(0, 0, L.bw, L.bh); out.clip();   // partículas e sombras não vazam para as bordas
     drawFx(out, frame, prep, fade);
     out.restore();
   }

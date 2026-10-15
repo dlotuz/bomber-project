@@ -14,6 +14,8 @@ export interface Screen {
   frozen?(): boolean;
   /** Efeitos visuais por cima da base (spec 2026-10-01); só a batalha implementa. */
   fx?(): FxFrame | null;
+  /** Largura da base desta tela (padrão 256; a batalha na fase Clássica PB usa 320). */
+  baseWidth?(): number;
 }
 
 /** Ação agendada numa transição; `at` conta do 1º frame da saída (0). */
@@ -97,7 +99,7 @@ export class App {
     const b = this.brightness();
     if (b < 15) {
       ctx.fillStyle = `rgba(0,0,0,${1 - b / 15})`;
-      ctx.fillRect(0, 0, 256, 224);
+      ctx.fillRect(0, 0, ctx.canvas?.width ?? 256, ctx.canvas?.height ?? 224);   // o contexto falso dos testes não tem canvas
     }
   }
 

@@ -92,3 +92,20 @@ describe('janela inteira: imagem centrada e bordas', () => {
     expect(smoothFactor(12)).toBe(8);
   });
 });
+
+describe('base de largura variável (Power, 320×224)', () => {
+  it('pixel quadrado fora da base de 256, mesmo com tv: 1080p → escala 4,82', () => {
+    const { sx, sy } = fitScale(1920, 1080, { fill: true, tv: true }, 320, 224);
+    expect(sy).toBeCloseTo(1080 / 224, 6);
+    expect(sx).toBe(sy);
+  });
+  it('a base de 256 continua com a proporção da TV', () => {
+    expect(fitScale(1920, 1080, { fill: true, tv: true }, 256, 224)).toEqual(fitScale(1920, 1080, { fill: true, tv: true }));
+  });
+  it('screenLayout centraliza a base de 320 e informa o tamanho dela', () => {
+    expect(screenLayout(1920, 1080, { fill: false, tv: false }, 320, 224)).toMatchObject({ gw: 1280, gh: 896, ox: 320, oy: 92, bw: 320, bh: 224 });
+  });
+  it('screenLayout sem base informada é a de 256×224', () => {
+    expect(screenLayout(1920, 1080, fitOptionsFor('classic'))).toMatchObject({ bw: 256, bh: 224 });
+  });
+});
