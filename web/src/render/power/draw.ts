@@ -3,7 +3,7 @@
 // x = POWER_FIELD_DX, e os jogadores do Power vão por cima, nesse mesmo canvas.
 import { BURN, CODE, GRID_H, GRID_W, cellOf, invisibleVisible, px, type RoundState } from '../../core';
 import type { SpriteBank } from '../sprite-bank';
-import { drawRound, PLAYER_COLORS } from '../draw-game';
+import { drawRound } from '../draw-game';
 import { flameShrink, type ViewState } from '../view';
 import type { HdSkip } from '../hdart/cover';
 import { BLOCO, EFEITO, POWER_FIELD_DX, type PowerPack } from './pack';
@@ -15,6 +15,8 @@ export const PLAYER_DY = -23;
 /** O que `drawRound` pula: a arena e as chamas são do Power (na base) e os jogadores também (aqui). */
 const POWER_SKIP: HdSkip = new Set(['arena', 'flames', 'players']);
 const TEAM_TAG_COLORS = ['#ff5f5f', '#ffffff'];
+/** Etiqueta "nP" na cor do bomber do Power de cada vaga (branco, preto em cinza para ler no piso, vermelho, azul, verde). */
+export const POWER_TAG_COLORS = ['#ffffff', '#a8a8a8', '#ff5f5f', '#5fa8ff', '#5fe07a'];
 const HUD_BOTTOM = 24;
 const DEATH_TICKS = 22;
 /** Peça de chama do núcleo (`FLAME_PIECE`) → 1º quadro da peça em `spr_explosion`. */
@@ -65,7 +67,7 @@ function drawPowerPlayers(ctx: CanvasRenderingContext2D, round: RoundState, view
     const x = px(p.x) + PLAYER_DX, y = px(p.y) + PLAYER_DY - p.z;
     ctx.drawImage(pack.classico[p.slot % pack.classico.length][row * 10 + col], x, y);
     if (p.state === 'alive') {
-      const color = round.rules.mode === 'team' ? TEAM_TAG_COLORS[p.team] : PLAYER_COLORS[p.slot];
+      const color = round.rules.mode === 'team' ? TEAM_TAG_COLORS[p.team] : POWER_TAG_COLORS[p.slot % POWER_TAG_COLORS.length];
       const tag = bank.text(`${p.slot + 1}P`, color);
       ctx.drawImage(tag, px(p.x) + 1 - Math.floor(tag.width / 2), Math.max(HUD_BOTTOM, y + 7 - tag.height - 1));
     }

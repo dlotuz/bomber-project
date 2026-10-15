@@ -1,4 +1,4 @@
-import { drawPowerArena, drawPowerActors, powerBank, PLAYER_DX, PLAYER_DY } from '../../src/render/power/draw';
+import { drawPowerArena, drawPowerActors, powerBank, PLAYER_DX, PLAYER_DY, POWER_TAG_COLORS } from '../../src/render/power/draw';
 import { stripRects, sheetRects, BLOCO, EFEITO, POWER_FIELD_DX, type PowerPack } from '../../src/render/power/pack';
 import { createView, updateView } from '../../src/render/view';
 import { createRound, makeRng, defaultRules, CODE, cellOf, px, FLAME_PIECE } from '../../src/core';
@@ -20,7 +20,7 @@ function fakeBank(): SpriteBank {
     bomber: () => ({ width: 16, height: 24, tag: 'fallback-bomber' }), head: () => plain, headCry: () => plain,
     bomb: () => ({ width: 16, height: 16, tag: 'fallback-bomb' }), item: () => plain, flame: () => plain, crown: () => plain,
     trophy: () => plain, clock: () => plain,
-    text: (s: string) => ({ width: s.length * 6, height: 12, tag: `text:${s}` }),
+    text: (s: string, color: string) => ({ width: s.length * 6, height: 12, tag: `text:${s}|${color}` }),
     plainText: (s: string) => ({ width: s.length * 6, height: 10, tag: `plain:${s}` }),
     tiles: () => tiles,
   } as unknown as SpriteBank;
@@ -61,6 +61,9 @@ describe('drawPowerArena', () => {
 });
 
 describe('drawPowerActors', () => {
+  it('etiquetas na cor do bomber do Power: branco, cinza, vermelho, azul, verde', () => {
+    expect(POWER_TAG_COLORS).toEqual(['#ffffff', '#a8a8a8', '#ff5f5f', '#5fa8ff', '#5fe07a']);
+  });
   it('desenha os 5 jogadores com a folha da própria vaga, na pose parada, e a etiqueta nP', () => {
     const round = createRound(1, defaultRules(), makeRng());
     const view = createView();
@@ -70,7 +73,7 @@ describe('drawPowerActors', () => {
     for (const p of round.players) {
       const row = ({ 0: 2, 2: 1, 4: 0, 6: 3 } as Record<number, number>)[p.face];
       expect(ctx.calls).toContainEqual({ tag: `bomber${p.slot}:${row * 10}`, x: px(p.x) + PLAYER_DX, y: px(p.y) + PLAYER_DY });
-      expect(ctx.calls.some(c => c.tag === `text:${p.slot + 1}P`)).toBe(true);
+      expect(ctx.calls.some(c => c.tag === `text:${p.slot + 1}P|${POWER_TAG_COLORS[p.slot]}`)).toBe(true);
     }
     expect(ctx.calls.some(c => c.tag === 'fallback-bomber')).toBe(false);
   });
