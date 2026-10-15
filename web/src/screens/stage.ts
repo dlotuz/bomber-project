@@ -15,7 +15,7 @@ import { romState } from '../app/rom-api';
 import { sceneFrame, PpuCanvas } from '../render/screens-rom/scene';
 import { stagePreview, STAGE_ICON_HOFS_BASE } from '../render/screens-rom/stagesel';
 import { hdMenu, hdPanel } from '../render/hd-menu';
-import { coreStage, stageNumber, stepVisible, visibleStage } from '../game/stages';
+import { coreStage, isPowerStage, stageNumber, stepVisible, visibleStage } from '../game/stages';
 import { battleScreen } from './battle';
 import { charactersScreen } from './characters';
 import { teamsScreen } from './teams';
@@ -109,6 +109,7 @@ export function stageScreen(app: App): Screen & {
       if (p & (BTN.A | BTN.START)) {
         if (!canStart(setup.slots)) { app.audio.sfx(SFX.back); return; }   // não deveria acontecer
         app.audio.sfx(SFX.confirm);
+        app.audio.setPowerStage(isPowerStage(setup.stage));   // Clássica PB: vinheta, voz e música do Power
         seqF = 0;
         return;
       }

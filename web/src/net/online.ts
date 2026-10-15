@@ -8,6 +8,7 @@ import type { SpriteBank } from '../render/sprite-bank';
 import { configFromSetup, type SetupLike, type SlotKind } from '../game/config';
 import { createMatchSession, type MatchSession } from '../game/match-session';
 import { battleScreen } from '../screens/battle';
+import { isPowerStage } from '../game/stages';
 import { onlineScreen } from '../screens/online';
 import { BANK, MUSIC } from '../app/audio';
 import { hashState } from '../core/hash';
@@ -320,6 +321,7 @@ export class OnlineClient {
     this.ls = new Lockstep(m.delay, m.you, cfg.humans);
     this.ms = createMatchSession(cfg);
     this.myHashes.clear(); this.desync = null; this.stalled = 0; this.hashed = { round: null, tick: -1 };
+    this.app.audio.setPowerStage(isPowerStage(cfg.stage));   // Clássica PB: música e sons do Power
     this.app.audio.bank(BANK.battle);
     this.app.audio.music(MUSIC.battle);
     this.app.go(battleScreen(this.app, this.ms));

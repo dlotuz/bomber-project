@@ -42,6 +42,7 @@ export type BattleScreen = Screen & {
  *  saída segurando SELECT+START ou Esc 60 f, pausa por desconexão e o fim de rodada com os tempos e sons medidos. */
 export function battleScreen(app: App, ms: MatchSession): BattleScreen {
   const round = beginRound(ms);
+  app.audio.setPowerStage(isPowerStage(ms.cfg.stage));   // sons da partida (e da próxima rodada) do Power
   const view = createView();
   // Efeitos visuais (spec 2026-10-01): estado próprio, avançado a cada tick; o quadro "sem atores" alimenta a sombra.
   const fx = createFx();

@@ -6,7 +6,7 @@ import { initOnline } from './net/online';
 import { installTouchControls } from './input/touch';
 import { onlineScreen } from './screens/online';
 import { FADE_IN_1 } from './app/fade';
-import { startRealAudio } from './app/audio';
+import { startRealAudio, MUSIC } from './app/audio';
 import { resumeAudio } from './audio/register';
 import { createAudioStarter } from './audio/starter';
 import { bootPack, bootTrace, onRomChange, romState } from './app/rom-api';
@@ -20,7 +20,9 @@ import { titleScreen } from './screens/title';
 import { battleScreen } from './screens/battle';
 import { hdBegin } from './render/hd-menu';
 import { hdArtFromUrl, hdBattleBegin, resolveHdArt, useHdArt } from './render/hdart/mode';
-import { bootPowerPack } from './render/power/pack';
+import { bootPowerPack, powerState } from './render/power/pack';
+import { PowerAudio } from './audio/power-audio';
+import { WebSamplePlayer } from './audio/sample-player';
 
 const store = browserStorage();
 const params = new URLSearchParams(window.location.search);
@@ -41,6 +43,9 @@ const app = new App(settings, {
   seed: () => 0x0012,
 });
 app.audio.setVolume(settings.options.musicVol / 10, settings.options.sfxVol / 10);
+// Áudio do Power (fase Clássica PB): WAV/OGG do power-pack num contexto próprio, criado no 1º gesto.
+const powerPlayer = new WebSamplePlayer(() => powerState.pack);
+app.audio.setPowerAudio(new PowerAudio(powerPlayer));
 
 // Gráficos e som originais embutidos (public/rom-pack.dat): ninguém precisa carregar a ROM. Até o pacote chegar (ou
 // se ele falhar), as telas usam a arte por código. Em dev, ?romtrace=<url da ROM> usa a ROM real rastreando o que é
@@ -58,7 +63,7 @@ const audioStart = createAudioStarter({
   resume: resumeAudio,
   warn: e => console.warn('Crown Blast: áudio indisponível.', e),
 });
-for (const ev of ['keydown', 'pointerdown', 'pointerup', 'click'] as const) window.addEventListener(ev, () => audioStart.gesture());
+for (const ev of ['keydown', 'pointerdown', 'pointerup', 'click'] as const) window.addEventListener(ev, () => { audioStart.gesture(); powerPlayer.resume(); });
 onRomChange(() => audioStart.romChanged());
 
 // Arte HD (opção 5): `?arte=hd` (pacote provisório) ou `?arte=<nome>` carrega web/public/arte-hd/<nome>/ e
@@ -93,7 +98,10 @@ installTouchControls(() => (online.playing ? app.settings.online.keymap : app.se
 void online.restoreAccount();   // sessão da conta guardada neste navegador
 // FPS e ping no topo da tela (o ping só com a sala online conectada)
 const stats = createStats(document.getElementById('stats'), () => online.ping, () => online.peerPings());
-if (params.has('quick')) app.go(battleScreen(app, createMatchSession(parseConfig(window.location.search))));
+if (params.has('quick')) {
+  app.go(battleScreen(app, createMatchSession(parseConfig(window.location.search))));
+  if (app.audio.powerStage) app.audio.music(MUSIC.battle);   // Clássica PB: a música do Power já na partida rápida
+}
 else if (params.has('sala')) app.transition(() => onlineScreen(app, { code: params.get('sala') ?? '' }), { out: [], black: 0, in: FADE_IN_1 });
 else app.transition(() => titleScreen(app), { out: [], black: 0, in: FADE_IN_1 });
 
@@ -136,7 +144,7 @@ startLoop(() => {
   const cur = input.poll(app.settings.devices);
   const inp = withEscapeAsBack(buildInput(cur, prev, app.settings.devices, input.takeLastKey(),
     { connected: input.connected(), esc: input.escHeld(), padButton: input.takePadButton() }));
-  if (inp.pressedAny) audioStart.gesture();        // botão do controle também conta como gesto (M6)
+  if (inp.pressedAny) { audioStart.gesture(); powerPlayer.resume(); }   // botão do controle também conta como gesto (M6)
   // partida online: só o controle da sala online (Opções dele na tela da sala) vai para o lockstep
   // (aba escondida: nenhum botão — o jogo segue para os outros sem ninguém "segurando" uma direção)
   if (online.playing) { const oc = app.settings.online; online.step(document.hidden ? 0 : input.readProfile(oc.device, oc.keymap, oc.padmap)); }
