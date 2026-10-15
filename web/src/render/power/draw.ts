@@ -8,12 +8,15 @@ import { flameShrink, type ViewState } from '../view';
 import type { HdSkip } from '../hdart/cover';
 import { BLOCO, EFEITO, POWER_FIELD_DX, type PowerPack } from './pack';
 import { classicCell, FACE_ROW } from './anim';
+import { drawPowerItems, type PowerFx } from './items';
 
 /** Canto da célula 33×33 do bomber em relação ao centro (`px(x)`, `px(y)`): corpo em x 8–23, pés em y≈30. */
 export const PLAYER_DX = -16;
 export const PLAYER_DY = -23;
-/** O que `drawRound` pula: a arena e as chamas são do Power (na base) e os jogadores também (aqui). */
-const POWER_SKIP: HdSkip = new Set(['arena', 'flames', 'players']);
+/** O que `drawRound` pula: arena, chamas, itens, ovos e HUD são do Power (na base ou aqui), e os jogadores também. */
+const POWER_SKIP: HdSkip = new Set(['arena', 'flames', 'players', 'items', 'eggs', 'hud']);
+/** Item queimado (`spr_burnt_item`, 16×32, origem (0,16)): 8 quadros nos 24 ticks da queima. */
+const ITEM_BURN_TICKS = 3;
 const TEAM_TAG_COLORS = ['#ff5f5f', '#ffffff'];
 /** Etiqueta "nP" na cor do bomber do Power de cada vaga (branco, preto em cinza para ler no piso, vermelho, azul, verde). */
 export const POWER_TAG_COLORS = ['#ffffff', '#a8a8a8', '#ff5f5f', '#5fa8ff', '#5fe07a'];
@@ -33,8 +36,12 @@ export function drawPowerArena(ctx: CanvasRenderingContext2D, round: RoundState,
     if (v === CODE.SOFT) ctx.drawImage(pack.blocos[BLOCO.parado], x, y);
     else if (v === CODE.PRESSURE) ctx.drawImage(pack.blocos[BLOCO.pressao], x, y);
     else if (v === CODE.BURNING) {
-      const k = round.cellAux[c] === BURN.SOFT ? Math.min(BLOCO.queima.length - 1, Math.floor((round.tick - round.cellT0[c]) / 4)) : BLOCO.queima.length - 1;
-      ctx.drawImage(pack.blocos[BLOCO.queima[k]], x, y);
+      const age = round.tick - round.cellT0[c];
+      if (round.cellAux[c] === BURN.SOFT) ctx.drawImage(pack.blocos[BLOCO.queima[Math.min(BLOCO.queima.length - 1, Math.floor(age / 4))]], x, y);
+      else {
+        const f = pack.tiras['item-queima'];
+        ctx.drawImage(f[Math.max(0, Math.min(f.length - 1, Math.floor(age / ITEM_BURN_TICKS)))], x, y - 16);
+      }
     } else if (v === CODE.FLAME) {
       const f = PIECE_FRAME[round.cellAux[c]] ?? 0, s = SHRINK_FRAME[flameShrink(round.tick - round.cellT0[c])];
       ctx.drawImage(pack.efeitos[EFEITO.explosao + f + s], x, y);
@@ -52,8 +59,9 @@ export function powerBank(bank: SpriteBank, pack: PowerPack): SpriteBank {
 /** Itens, bombas, montarias e HUD (desenho sem ROM, sem arena/chamas/jogadores) e os jogadores do Power, no canvas
  *  de 256×224 que a batalha sobrepõe em x = POWER_FIELD_DX. */
 export function drawPowerActors(actors: CanvasRenderingContext2D, round: RoundState, view: ViewState, pack: PowerPack,
-  bank: SpriteBank, chars: number[], frame: number, crowns: number[]): void {
+  bank: SpriteBank, chars: number[], frame: number, crowns: number[], fx: PowerFx | null = null): void {
   drawRound(actors, round, view, powerBank(bank, pack), chars, frame, crowns, { skip: POWER_SKIP });
+  drawPowerItems(actors, round, pack, fx);
   drawPowerPlayers(actors, round, view, pack, bank);
 }
 

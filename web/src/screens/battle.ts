@@ -22,6 +22,8 @@ import { sampleBase, SCREEN_W, SCREEN_H } from '../render/display';
 import { isPowerStage } from '../game/stages';
 import { powerState, POWER_W, POWER_FIELD_DX, type PowerPack } from '../render/power/pack';
 import { drawPowerArena, drawPowerActors } from '../render/power/draw';
+import { createPowerFx, powerFxUpdate } from '../render/power/items';
+import { drawPowerHud, drawPowerBanners } from '../render/power/hud';
 import { cellX, cellY } from '../render/fx/coords';
 import { createFx, type FxFrame } from '../render/fx/state';
 import { DEBRIS_COLOR, fxUpdate } from '../render/fx/update';
@@ -84,6 +86,8 @@ export function battleScreen(app: App, ms: MatchSession): BattleScreen {
   const power = (): PowerPack | null => (isPowerStage(ms.cfg.stage) ? powerState.pack : null);
   /** Canvas de 256×224 dos atores na fase Clássica PB, sobreposto à base de 320 em x = POWER_FIELD_DX. */
   let actors: CanvasRenderingContext2D | null = null;
+  /** Efeitos de item do Power (coleta), avançados a cada tick junto com os eventos. */
+  const pfx = createPowerFx();
   const actorsCtx = (): CanvasRenderingContext2D => {
     if (!actors) {
       const c = document.createElement('canvas');
@@ -178,6 +182,7 @@ export function battleScreen(app: App, ms: MatchSession): BattleScreen {
       const ev = step(round, pads);
       updateView(view, round, ev);
       fxUpdate(fx, round, ev, colorAt);
+      powerFxUpdate(pfx, round, ev);
       app.audio.playEvents(ev);
       for (const e of ev) {
         if (eventType(e) === 'hurry') hurryT0 = round.tick;
@@ -192,10 +197,12 @@ export function battleScreen(app: App, ms: MatchSession): BattleScreen {
         const crowns = [...crownsOf(ms.match)], act = actorsCtx();
         pixels = null;
         drawPowerArena(ctx, round, pack);
-        drawPowerActors(act, round, view, pack, bank, ms.cfg.chars, frame, crowns);
+        drawPowerActors(act, round, view, pack, bank, ms.cfg.chars, frame, crowns, pfx);
         drawBombLevels(act, bank, round);
-        drawBattleOverlays(act, bank, { paused, disconnected, ...banners() });
+        drawBattleOverlays(act, bank, { paused, disconnected, hurry: null, timeUp: null });   // faixas: as do Power
         ctx.drawImage(act.canvas, POWER_FIELD_DX, 0);
+        drawPowerHud(ctx, round, pack, crowns);
+        drawPowerBanners(ctx, pack, banners());
         return;
       }
       const a = romState.assets;
