@@ -1,0 +1,13 @@
+{
+  "versao": 1,
+  "fundo": "classica-fundo.png",
+  "blocos": "classica-blocos.png",
+  "efeitos": "efeitos.png",
+  "classico": [
+    "classico-0.png",
+    "classico-1.png",
+    "classico-2.png",
+    "classico-3.png",
+    "classico-4.png"
+  ]
+}
