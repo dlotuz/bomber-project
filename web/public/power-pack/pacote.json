@@ -1,5 +1,5 @@
 {
-  "versao": 1,
+  "versao": 2,
   "fundo": "classica-fundo.png",
   "blocos": "classica-blocos.png",
   "efeitos": "efeitos.png",
@@ -9,5 +9,135 @@
     "classico-2.png",
     "classico-3.png",
     "classico-4.png"
-  ]
+  ],
+  "tiras": {
+    "hud": {
+      "arquivo": "hud.png",
+      "w": 320,
+      "h": 24,
+      "quadros": 1
+    },
+    "relogio": {
+      "arquivo": "relogio.png",
+      "w": 16,
+      "h": 16,
+      "quadros": 14
+    },
+    "digitos": {
+      "arquivo": "digitos.png",
+      "w": 8,
+      "h": 8,
+      "quadros": 12
+    },
+    "itens": {
+      "arquivo": "itens.png",
+      "w": 16,
+      "h": 16,
+      "quadros": 128
+    },
+    "moldura": {
+      "arquivo": "moldura.png",
+      "w": 16,
+      "h": 16,
+      "quadros": 7
+    },
+    "surge": {
+      "arquivo": "surge.png",
+      "w": 24,
+      "h": 24,
+      "quadros": 6
+    },
+    "pega": {
+      "arquivo": "pega.png",
+      "w": 16,
+      "h": 32,
+      "quadros": 14
+    },
+    "item-queima": {
+      "arquivo": "item-queima.png",
+      "w": 16,
+      "h": 32,
+      "quadros": 8
+    },
+    "hurry": {
+      "arquivo": "hurry.png",
+      "w": 36,
+      "h": 48,
+      "quadros": 5
+    },
+    "time-up": {
+      "arquivo": "time-up.png",
+      "w": 256,
+      "h": 128,
+      "quadros": 1
+    }
+  },
+  "sons": {
+    "bomba": "som/bomba.wav",
+    "explosao": "som/explosao.wav",
+    "item": "som/item.wav",
+    "caveira": "som/caveira.wav",
+    "contagio": "som/contagio.wav",
+    "chute": "som/chute.wav",
+    "soco": "som/soco.wav",
+    "arremesso": "som/arremesso.wav",
+    "quique": "som/quique.wav",
+    "pouso": "som/pouso.wav",
+    "morte": "som/morte.wav",
+    "atordoado": "som/atordoado.wav",
+    "hurry": "som/hurry.wav",
+    "pressao": "som/pressao.wav",
+    "vitoria": "som/vitoria.wav",
+    "tempo": "som/tempo.wav",
+    "voz-morte1": "som/voz-morte1.wav",
+    "voz-morte2": "som/voz-morte2.wav",
+    "voz-morte3": "som/voz-morte3.wav",
+    "voz-morte4": "som/voz-morte4.wav",
+    "voz-morte5": "som/voz-morte5.wav",
+    "voz-morte6": "som/voz-morte6.wav",
+    "voz-morte7": "som/voz-morte7.wav",
+    "voz-atordoado1": "som/voz-atordoado1.wav",
+    "voz-atordoado2": "som/voz-atordoado2.wav",
+    "voz-atordoado3": "som/voz-atordoado3.wav",
+    "voz-atordoado4": "som/voz-atordoado4.wav",
+    "voz-hurry": "som/voz-hurry.wav",
+    "voz-tempo": "som/voz-tempo.wav",
+    "voz-comeco": "som/voz-comeco.wav",
+    "voz-vencedor": "som/voz-vencedor.wav",
+    "voz-empate": "som/voz-empate.wav",
+    "voz-caveira": "som/voz-caveira.wav",
+    "voz-arremesso": "som/voz-arremesso.wav"
+  },
+  "musicas": {
+    "batalha": {
+      "arquivo": "som/batalha.ogg",
+      "laco": true,
+      "inicio": 0.18895691609977325,
+      "fim": 24.31299319727891
+    },
+    "comeco": {
+      "arquivo": "som/comeco.ogg",
+      "laco": false,
+      "inicio": 0,
+      "fim": 0
+    },
+    "placar": {
+      "arquivo": "som/placar.ogg",
+      "laco": false,
+      "inicio": 0,
+      "fim": 0
+    },
+    "vitoria": {
+      "arquivo": "som/vitoria.ogg",
+      "laco": true,
+      "inicio": 0,
+      "fim": 0
+    },
+    "empate": {
+      "arquivo": "som/empate.ogg",
+      "laco": false,
+      "inicio": 0,
+      "fim": 0
+    }
+  }
 }

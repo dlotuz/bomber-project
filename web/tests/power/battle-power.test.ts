@@ -1,18 +1,11 @@
 import { battleScreen } from '../../src/screens/battle';
 import { createMatchSession, resetCarry } from '../../src/game/match-session';
 import { parseConfig } from '../../src/game/config';
-import { powerState, stripRects, sheetRects } from '../../src/render/power/pack';
+import { powerState } from '../../src/render/power/pack';
+import { fakePack } from './fake-pack';
 import { mkApp } from '../screens/helpers';
 
-const img = (w: number, h: number) => ({ width: w, height: h });
-function withPack(on: boolean): void {
-  powerState.pack = on ? {
-    fundo: img(320, 224) as never,
-    blocos: stripRects(8, 16).map(() => img(16, 16)) as never,
-    efeitos: stripRects(64, 16).map(() => img(16, 16)) as never,
-    classico: [0, 1, 2, 3, 4].map(() => sheetRects().map(() => img(33, 33))) as never,
-  } : null;
-}
+function withPack(on: boolean): void { powerState.pack = on ? fakePack() : null; }
 const start = (q: string) => {
   const env = mkApp();
   return battleScreen(env.app, createMatchSession(parseConfig(q)));

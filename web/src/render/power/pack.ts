@@ -13,7 +13,16 @@ export interface PowerPack {
   efeitos: PowerImg[];
   /** Por vaga (0..4): as 80 células da folha do bomber, `linha * 10 + coluna`. */
   classico: PowerImg[][];
+  /** Etapa B: quadros de cada tira (HUD, relógio, dígitos, itens, moldura, surge, pega, item-queima, hurry, time-up). */
+  tiras: Record<TiraId, PowerImg[]>;
+  /** Sons (nome estável → URL) e músicas (com o laço em segundos), para o áudio do Power. */
+  sons: Record<string, string>;
+  musicas: Record<string, PowerMusic>;
 }
+
+export const TIRAS = ['hud', 'relogio', 'digitos', 'itens', 'moldura', 'surge', 'pega', 'item-queima', 'hurry', 'time-up'] as const;
+export type TiraId = typeof TIRAS[number];
+export interface PowerMusic { url: string; laco: boolean; inicio: number; fim: number }
 
 /** Largura da base na fase Clássica PB e deslocamento do campo de 256 dentro dela. */
 export const POWER_W = 320;
@@ -31,7 +40,12 @@ export const stripRects = (count: number, size: number): Rect[] =>
 export const sheetRects = (): Rect[] =>
   Array.from({ length: SHEET.cols * SHEET.rows }, (_, k) => ({ x: (k % SHEET.cols) * SHEET.cell, y: Math.floor(k / SHEET.cols) * SHEET.cell, w: SHEET.cell, h: SHEET.cell }));
 
-interface PackJson { versao: number; fundo: string; blocos: string; efeitos: string; classico: string[] }
+interface PackJson {
+  versao: number; fundo: string; blocos: string; efeitos: string; classico: string[];
+  tiras: Record<TiraId, { arquivo: string; w: number; h: number; quadros: number }>;
+  sons: Record<string, string>;
+  musicas: Record<string, { arquivo: string; laco: boolean; inicio: number; fim: number }>;
+}
 
 export const powerState: { pack: PowerPack | null; status: 'idle' | 'loading' | 'ok' | 'error' } = { pack: null, status: 'idle' };
 
@@ -57,13 +71,22 @@ export async function bootPowerPack(base: string): Promise<boolean> {
     const res = await fetch(`${base}pacote.json`);
     if (!res.ok) throw new Error(`pacote.json: HTTP ${res.status}`);
     const j = (await res.json()) as PackJson;
-    if (j.versao !== 1 || j.classico.length !== 5) throw new Error(`pacote.json inesperado (versão ${j.versao})`);
-    const [fundo, blocos, efeitos, ...classico] = await Promise.all([j.fundo, j.blocos, j.efeitos, ...j.classico].map(f => image(base + f)));
+    if (j.versao !== 2 || j.classico.length !== 5 || TIRAS.some(t => !j.tiras?.[t])) throw new Error(`pacote.json inesperado (versão ${j.versao})`);
+    const tiraFiles = TIRAS.map(t => j.tiras[t].arquivo);
+    const imgs = await Promise.all([j.fundo, j.blocos, j.efeitos, ...j.classico, ...tiraFiles].map(f => image(base + f)));
+    const [fundo, blocos, efeitos] = imgs, classico = imgs.slice(3, 8), tiraImgs = imgs.slice(8);
+    const tiras = Object.fromEntries(TIRAS.map((t, k) => {
+      const { w, h, quadros } = j.tiras[t];
+      return [t, cut(tiraImgs[k], stripRects(quadros, w).map(r => ({ ...r, h })), w * quadros, h, tiraFiles[k])];
+    })) as Record<TiraId, PowerImg[]>;
     powerState.pack = {
       fundo: cut(fundo, [{ x: 0, y: 0, w: POWER_W, h: 224 }], POWER_W, 224, j.fundo)[0],
       blocos: cut(blocos, stripRects(8, TILE), 8 * TILE, TILE, j.blocos),
       efeitos: cut(efeitos, stripRects(64, TILE), 64 * TILE, TILE, j.efeitos),
       classico: classico.map((s, k) => cut(s, sheetRects(), SHEET.cols * SHEET.cell, SHEET.rows * SHEET.cell, j.classico[k])),
+      tiras,
+      sons: Object.fromEntries(Object.entries(j.sons).map(([k, f]) => [k, base + f])),
+      musicas: Object.fromEntries(Object.entries(j.musicas).map(([k, m]) => [k, { url: base + m.arquivo, laco: m.laco, inicio: m.inicio, fim: m.fim }])),
     };
     powerState.status = 'ok';
     return true;

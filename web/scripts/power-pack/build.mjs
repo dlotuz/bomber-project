@@ -1,7 +1,8 @@
 // Conversor do pacote Power (spec 2026-10-14-power-classica): lê a extração do Power Bomberman (UndertaleModTool) e
-// grava web/public/power-pack/. Uso: node scripts/power-pack/build.mjs [pasta-da-extração]
-// (ou POWER_EXTRAIDO). Arenas e personagens novos = novas entradas aqui.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// grava web/public/power-pack/. Uso: node scripts/power-pack/build.mjs [pasta-da-extração] [pasta-do-jogo]
+// (ou POWER_EXTRAIDO / POWER_JOGO; a pasta do jogo dá os sons e as músicas). Arenas e personagens novos = novas
+// entradas aqui.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from './png.mjs';
 
@@ -65,7 +66,36 @@ const BLOCOS = [16, 2, 3, 4, 5, 6, 7, 24];
 const SLOT_COLUMNS = [3, 4, 5, 6];
 const SHEET = { w: 330, h: 264 };
 
-function build(extr, out) {
+/** Tiras da etapa B: arquivo → sprite do Power (todos os quadros, lado a lado). */
+const TIRAS = [
+  ['hud.png', 'spr_battle_hud'], ['relogio.png', 'spr_battle_hud_numbers_2'], ['digitos.png', 'spr_battle_hud_numbers'],
+  ['itens.png', 'spr_item'], ['moldura.png', 'spr_item_frame'], ['surge.png', 'spr_item_spawn'],
+  ['pega.png', 'spr_item_pick'], ['item-queima.png', 'spr_burnt_item'], ['hurry.png', 'spr_text_hurry'],
+  ['time-up.png', 'spr_text_time_up'],
+];
+/** Sons da partida (conjunto Power, que completa o Saturn) e vozes clássicas: nome estável → arquivo no jogo. */
+const SONS = {
+  bomba: 'sound/sfx_power/bomb.wav', explosao: 'sound/sfx_power/explosion.wav', item: 'sound/sfx_power/item.wav',
+  caveira: 'sound/sfx_power/skull.wav', contagio: 'sound/sfx_saturn/infect.wav', chute: 'sound/sfx_power/kick.wav',
+  soco: 'sound/sfx_power/punch.wav', arremesso: 'sound/sfx_saturn/throw.wav', quique: 'sound/sfx_power/bounce.wav',
+  pouso: 'sound/bombland.wav', morte: 'sound/sfx_saturn/ko.wav', atordoado: 'sound/stun.wav',
+  hurry: 'sound/sfx_saturn/hurryup.wav', pressao: 'sound/sfx_power/pressure.wav', vitoria: 'sound/win.wav',
+  tempo: 'sound/timeup.wav',
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => [`voz-morte${n}`, `sound/voice/death${n}.wav`])),
+  ...Object.fromEntries([1, 2, 3, 4].map(n => [`voz-atordoado${n}`, `sound/voice/stun${n}.wav`])),
+  'voz-hurry': 'sound/voice/hurryup.wav', 'voz-tempo': 'sound/voice/timeup.wav', 'voz-comeco': 'sound/voice/start.wav',
+  'voz-vencedor': 'sound/voice/winner.wav', 'voz-empate': 'sound/voice/draw.wav', 'voz-caveira': 'sound/voice/infected.wav',
+  'voz-arremesso': 'sound/voice/throw.wav',
+};
+/** Músicas: batalha (Super Bomberman, com laço) e vinhetas. */
+const MUSICAS = {
+  batalha: 'music/battle/super1__8333_1072203_N.ogg', comeco: 'music/battle_start.ogg',
+  placar: 'music/battle_scoreboard.ogg', vitoria: 'music/battle_victory.ogg', empate: 'music/battle_draw.ogg',
+};
+/** Músicas que repetem (as outras são vinhetas: tocam uma vez). */
+const LACO = new Set(['batalha', 'vitoria']);
+
+function build(extr, jogo, out) {
   const need = p => { if (!existsSync(p)) throw new Error(`falta na extração: ${p}`); return p; };
   const sprite = (name, i = 0) => decodePng(readFileSync(need(`${extr}/sprites/${name}/${name}_${i}.png`)));
   const tileset = name => decodePng(readFileSync(need(`${extr}/backgrounds/${name}.png`)));
@@ -111,15 +141,54 @@ function build(extr, out) {
   const sheets = [white, ...SLOT_COLUMNS.map(c => recolor({ ...black, data: black.data.slice() }, keys, paletteColumn(pal, c)))];
   sheets.forEach((s, k) => save(`classico-${k}.png`, s));
 
-  const pacote = { versao: 1, fundo: 'classica-fundo.png', blocos: 'classica-blocos.png', efeitos: 'efeitos.png',
-    classico: sheets.map((_, k) => `classico-${k}.png`) };
+  // etapa B: HUD, itens e faixas, cada um numa tira de quadros do mesmo tamanho
+  const tiras = {};
+  for (const [file, name] of TIRAS) {
+    const frames = Array.from({ length: meta.get(name)?.frames ?? 0 }, (_, i) => sprite(name, i));
+    if (!frames.length) throw new Error(`sprite sem quadros: ${name}`);
+    const { width: w, height: h } = frames[0], tira = newImage(w * frames.length, h);
+    frames.forEach((f, k) => blit(tira, f, 0, 0, w, h, k * w, 0));
+    save(file, tira);
+    tiras[file.replace('.png', '')] = { arquivo: file, w, h, quadros: frames.length };
+  }
+
+  // sons e músicas do jogo (pasta original), com nome estável em som/
+  mkdirSync(`${out}/som`, { recursive: true });
+  const sons = {};
+  for (const [nome, rel] of Object.entries(SONS)) {
+    const dst = `som/${nome}${rel.slice(rel.lastIndexOf('.'))}`;
+    copyFileSync(need(`${jogo}/${rel}`), `${out}/${dst}`);
+    sons[nome] = dst;
+  }
+  const musicas = {};
+  for (const [nome, rel] of Object.entries(MUSICAS)) {
+    const dst = `som/${nome}.ogg`, buf = readFileSync(need(`${jogo}/${rel}`));
+    writeFileSync(`${out}/${dst}`, buf);
+    musicas[nome] = { arquivo: dst, laco: LACO.has(nome), ...loopOf(rel, oggRate(buf)) };
+  }
+
+  const pacote = { versao: 2, fundo: 'classica-fundo.png', blocos: 'classica-blocos.png', efeitos: 'efeitos.png',
+    classico: sheets.map((_, k) => `classico-${k}.png`), tiras, sons, musicas };
   writeFileSync(`${out}/pacote.json`, `${JSON.stringify(pacote, null, 2)}\n`);
   return pacote;
 }
 
+/** Taxa de amostragem do cabeçalho de identificação Vorbis (`\x01vorbis`, versão, canais, taxa). */
+export function oggRate(buf) {
+  const i = buf.indexOf(Buffer.from('\x01vorbis', 'latin1'));
+  if (i < 0) throw new Error('Ogg sem cabeçalho Vorbis');
+  return buf.readUInt32LE(i + 12);
+}
+/** Laço da música pelo nome do Power (`nome__inicio_fim[_N].ogg`, em amostras) → segundos; sem números = a faixa toda. */
+export function loopOf(file, rate) {
+  const m = /__(\d+)_(\d+)/.exec(file);
+  return m ? { inicio: Number(m[1]) / rate, fim: Number(m[2]) / rate } : { inicio: 0, fim: 0 };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const extr = process.argv[2] ?? process.env.POWER_EXTRAIDO ?? 'D:/Projetos IA/power-bomber-extraido';
+  const jogo = process.argv[3] ?? process.env.POWER_JOGO ?? 'D:/Downloads/powerbomberman078c';
   const out = fileURLToPath(new URL('../../public/power-pack', import.meta.url));
-  build(extr, out);
+  build(extr, jogo, out);
   console.log(`pacote Power gravado em ${out}`);
 }

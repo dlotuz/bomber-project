@@ -1,18 +1,10 @@
 import { drawPowerArena, drawPowerActors, powerBank, PLAYER_DX, PLAYER_DY, POWER_TAG_COLORS } from '../../src/render/power/draw';
-import { stripRects, sheetRects, BLOCO, EFEITO, POWER_FIELD_DX, type PowerPack } from '../../src/render/power/pack';
+import { BLOCO, EFEITO, POWER_FIELD_DX } from '../../src/render/power/pack';
+import { fakePack } from './fake-pack';
 import { createView, updateView } from '../../src/render/view';
 import { createRound, makeRng, defaultRules, CODE, cellOf, px, FLAME_PIECE } from '../../src/core';
 import type { SpriteBank } from '../../src/render/sprite-bank';
 
-const tagged = (tag: string) => ({ width: 16, height: 16, tag });
-function fakePack(): PowerPack {
-  return {
-    fundo: { width: 320, height: 224, tag: 'fundo' } as never,
-    blocos: stripRects(8, 16).map((_, k) => tagged(`bloco${k}`)) as never,
-    efeitos: stripRects(64, 16).map((_, k) => tagged(`efeito${k}`)) as never,
-    classico: [0, 1, 2, 3, 4].map(s => sheetRects().map((_, k) => ({ width: 33, height: 33, tag: `bomber${s}:${k}` }))) as never,
-  };
-}
 function fakeBank(): SpriteBank {
   const plain = { width: 16, height: 16 };
   const tiles = { floor: plain, floorAlt: plain, hard: plain, wall: plain, soft: plain, burning: [plain, plain], bg: '#000' };
