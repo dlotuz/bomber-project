@@ -20,6 +20,7 @@ import { titleScreen } from './screens/title';
 import { battleScreen } from './screens/battle';
 import { hdBegin } from './render/hd-menu';
 import { hdArtFromUrl, hdBattleBegin, resolveHdArt, useHdArt } from './render/hdart/mode';
+import { bootPowerPack } from './render/power/pack';
 
 const store = browserStorage();
 const params = new URLSearchParams(window.location.search);
@@ -47,6 +48,8 @@ app.audio.setVolume(settings.options.musicVol / 10, settings.options.sfxVol / 10
 const romTraceUrl = import.meta.env.DEV ? params.get('romtrace') : null;
 const romRanges = romTraceUrl ? bootTrace(romTraceUrl) : null;
 if (!romTraceUrl) void bootPack(`${import.meta.env.BASE_URL}rom-pack.dat`);
+// Visual Power (fase Clássica PB): o pacote chega em segundo plano; até lá a fase usa o desenho da fase 1.
+void bootPowerPack(`${import.meta.env.BASE_URL}power-pack/`);
 
 // Áudio só depois do 1º gesto (§6.1); trocar de ROM recria o sink (os samples vêm da ROM). Cada gesto
 // (tecla, ponteiro, toque/clique ou botão do controle, no loop) também pede resume() ao AudioContext.

@@ -388,10 +388,11 @@ export class OnlineClient {
     out.textAlign = 'center';
     out.textBaseline = 'bottom';
     out.lineJoin = 'round';
+    const dx = (this.app.screen as { fieldDx?: () => number }).fieldDx?.() ?? 0;   // Clássica PB: campo 32 px à direita
     for (const p of round.players) {
       const name = room.lobby.names[p.slot];
       if (!name || !this.ms!.cfg.humans[p.slot] || !standing(p)) continue;
-      const x = L.ox + entX(p.x) * L.sx;
+      const x = L.ox + (entX(p.x) + dx) * L.sx;
       const y = L.oy + (entY(p.y) - (p.z ?? 0) - (p.mount ? NAME_UP_MOUNTED : NAME_UP)) * L.sy;
       out.strokeStyle = 'rgba(0,0,0,0.85)'; out.lineWidth = size * 0.28;
       out.strokeText(name, x, y);

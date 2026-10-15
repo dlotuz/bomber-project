@@ -18,7 +18,10 @@ import { drawScreen } from './draw';
 import { stageScreen } from './stage';
 import { racerScreen } from './racer';
 import type { SpriteBank } from '../render/sprite-bank';
-import { sampleBase } from '../render/display';
+import { sampleBase, SCREEN_W, SCREEN_H } from '../render/display';
+import { isPowerStage } from '../game/stages';
+import { powerState, POWER_W, POWER_FIELD_DX, type PowerPack } from '../render/power/pack';
+import { drawPowerArena, drawPowerActors } from '../render/power/draw';
 import { cellX, cellY } from '../render/fx/coords';
 import { createFx, type FxFrame } from '../render/fx/state';
 import { DEBRIS_COLOR, fxUpdate } from '../render/fx/update';
@@ -30,6 +33,8 @@ export interface Banners {
 export type BattleScreen = Screen & {
   readonly ms: MatchSession; readonly round: RoundState; readonly paused: boolean; readonly disconnected: number | null;
   banners(): Banners;
+  /** Deslocamento do campo na base (0, ou POWER_FIELD_DX na fase Clássica PB): os nomes da sala online acompanham. */
+  fieldDx(): number;
 };
 /** Hospeda uma rodada (§6.8–§6.10): intro por brilho, faixas, pausa (START de qualquer controle, $04, sem escurecer),
  *  saída segurando SELECT+START ou Esc 60 f, pausa por desconexão e o fim de rodada com os tempos e sons medidos. */
@@ -75,6 +80,19 @@ export function battleScreen(app: App, ms: MatchSession): BattleScreen {
   let prevConn: boolean[] | null = null;
   let hurryT0 = -1, timeUpT0 = -1;
   const humanGp = (i: number) => ms.cfg.humans[i] && ms.cfg.rules.active[i] && ms.cfg.devices[i].startsWith('gp');
+  /** Pacote Power quando a fase é a Clássica PB e ele já carregou; senão null (desenho da fase 1). */
+  const power = (): PowerPack | null => (isPowerStage(ms.cfg.stage) ? powerState.pack : null);
+  /** Canvas de 256×224 dos atores na fase Clássica PB, sobreposto à base de 320 em x = POWER_FIELD_DX. */
+  let actors: CanvasRenderingContext2D | null = null;
+  const actorsCtx = (): CanvasRenderingContext2D => {
+    if (!actors) {
+      const c = document.createElement('canvas');
+      c.width = SCREEN_W; c.height = SCREEN_H;
+      actors = c.getContext('2d')!;
+      actors.imageSmoothingEnabled = false;
+    }
+    return actors;
+  };
 
   function endOfRound(): void {
     const res = round.result!;
@@ -128,9 +146,12 @@ export function battleScreen(app: App, ms: MatchSession): BattleScreen {
     id: 'battle', ms,
     get round() { return round; }, get paused() { return paused; }, get disconnected() { return disconnected; },
     banners,
+    baseWidth: () => (power() ? POWER_W : SCREEN_W),
+    fieldDx: () => (power() ? POWER_FIELD_DX : 0),
     brightness: () => (round.phase === 'intro' ? introBrightness(phaseElapsed(round)) : 15),
     frozen: () => paused,
-    fx: () => { fxShown = app.settings.options.fx; return fxShown ? fxFrame : null; },
+    // Clássica PB: os efeitos de pixel dependem do quadro da ROM e ficam desligados nesta etapa
+    fx: () => { fxShown = app.settings.options.fx && !power(); return fxShown ? fxFrame : null; },
     update(inp) {
       if (ended) return;
       // Só a borda conectado → desconectado de um humano com gamepad pausa (R19); quem já começa desligado, não.
@@ -166,6 +187,17 @@ export function battleScreen(app: App, ms: MatchSession): BattleScreen {
     },
     draw(ctx, bank, frame) {
       last = { bank, frame };
+      const pack = power();
+      if (pack) {
+        const crowns = [...crownsOf(ms.match)], act = actorsCtx();
+        pixels = null;
+        drawPowerArena(ctx, round, pack);
+        drawPowerActors(act, round, view, pack, bank, ms.cfg.chars, frame, crowns);
+        drawBombLevels(act, bank, round);
+        drawBattleOverlays(act, bank, { paused, disconnected, ...banners() });
+        ctx.drawImage(act.canvas, POWER_FIELD_DX, 0);
+        return;
+      }
       const a = romState.assets;
       const crowns = crownsOf(ms.match);
       const soft = fxShown && fx.shadowsPause === 0;
