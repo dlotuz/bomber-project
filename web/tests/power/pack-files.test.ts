@@ -12,8 +12,8 @@ const size = (file: string): [number, number] => {
 
 describe('pacote Power versionado (web/public/power-pack)', () => {
   const pacote = JSON.parse(readFileSync(DIR + 'pacote.json', 'utf8'));
-  it('pacote.json na versão 2 com os arquivos da fase Clássica PB', () => {
-    expect(pacote.versao).toBe(2);
+  it('pacote.json na versão 3 com os arquivos da fase Clássica PB', () => {
+    expect(pacote.versao).toBe(3);
     expect([pacote.fundo, pacote.blocos, pacote.efeitos]).toEqual(['classica-fundo.png', 'classica-blocos.png', 'efeitos.png']);
     expect(pacote.classico).toEqual(['classico-0.png', 'classico-1.png', 'classico-2.png', 'classico-3.png', 'classico-4.png']);
   });
@@ -27,12 +27,17 @@ describe('pacote Power versionado (web/public/power-pack)', () => {
     const want: Record<string, [number, number, number]> = {
       hud: [320, 24, 1], relogio: [16, 16, 14], digitos: [8, 8, 12], itens: [16, 16, 128], moldura: [16, 16, 7],
       surge: [24, 24, 6], pega: [16, 32, 14], 'item-queima': [16, 32, 8], hurry: [36, 48, 5], 'time-up': [256, 128, 1],
+      ovo: [20, 16, 8], 'ovo-choca': [32, 32, 5], 'louie-ko': [40, 40, 12], 'louie-alma': [32, 32, 8],
     };
     expect(Object.keys(pacote.tiras).sort()).toEqual(Object.keys(want).sort());
     for (const [k, [w, h, n]] of Object.entries(want)) {
       expect(pacote.tiras[k]).toEqual({ arquivo: `${k}.png`, w, h, quadros: n });
       expect(size(pacote.tiras[k].arquivo)).toEqual([w * n, h]);
     }
+  });
+  it('folhas dos 5 Louies: 14 × 8 células de 41 px', () => {
+    expect(Object.keys(pacote.louies)).toEqual(['azul', 'rosa', 'verde', 'amarelo', 'roxo']);
+    for (const f of Object.values(pacote.louies) as string[]) expect(size(f)).toEqual([574, 328]);
   });
   it('todo som e toda música do mapa estão na pasta som/', () => {
     for (const f of Object.values(pacote.sons) as string[]) expect(existsSync(DIR + f), f).toBe(true);

@@ -1,5 +1,5 @@
 {
-  "versao": 2,
+  "versao": 3,
   "fundo": "classica-fundo.png",
   "blocos": "classica-blocos.png",
   "efeitos": "efeitos.png",
@@ -70,7 +70,38 @@
       "w": 256,
       "h": 128,
       "quadros": 1
+    },
+    "ovo": {
+      "arquivo": "ovo.png",
+      "w": 20,
+      "h": 16,
+      "quadros": 8
+    },
+    "ovo-choca": {
+      "arquivo": "ovo-choca.png",
+      "w": 32,
+      "h": 32,
+      "quadros": 5
+    },
+    "louie-ko": {
+      "arquivo": "louie-ko.png",
+      "w": 40,
+      "h": 40,
+      "quadros": 12
+    },
+    "louie-alma": {
+      "arquivo": "louie-alma.png",
+      "w": 32,
+      "h": 32,
+      "quadros": 8
     }
+  },
+  "louies": {
+    "azul": "louie-azul.png",
+    "rosa": "louie-rosa.png",
+    "verde": "louie-verde.png",
+    "amarelo": "louie-amarelo.png",
+    "roxo": "louie-roxo.png"
   },
   "sons": {
     "bomba": "som/bomba.wav",
@@ -106,7 +137,17 @@
     "voz-vencedor": "som/voz-vencedor.wav",
     "voz-empate": "som/voz-empate.wav",
     "voz-caveira": "som/voz-caveira.wav",
-    "voz-arremesso": "som/voz-arremesso.wav"
+    "voz-arremesso": "som/voz-arremesso.wav",
+    "louie-choca": "som/louie-choca.wav",
+    "louie-pulo": "som/louie-pulo.wav",
+    "louie-chute": "som/louie-chute.wav",
+    "louie-rola": "som/louie-rola.wav",
+    "louie-morte": "som/louie-morte.wav",
+    "louie-azul": "som/louie-azul.wav",
+    "louie-rosa": "som/louie-rosa.wav",
+    "louie-verde": "som/louie-verde.wav",
+    "louie-amarelo": "som/louie-amarelo.wav",
+    "louie-roxo": "som/louie-roxo.wav"
   },
   "musicas": {
     "batalha": {

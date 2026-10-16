@@ -72,7 +72,11 @@ const TIRAS = [
   ['itens.png', 'spr_item'], ['moldura.png', 'spr_item_frame'], ['surge.png', 'spr_item_spawn'],
   ['pega.png', 'spr_item_pick'], ['item-queima.png', 'spr_burnt_item'], ['hurry.png', 'spr_text_hurry'],
   ['time-up.png', 'spr_text_time_up'],
+  // etapa C: Louies (ovo, chocar, nocaute — quadro = Louie —, alma)
+  ['ovo.png', 'spr_egg'], ['ovo-choca.png', 'spr_picked_egg'], ['louie-ko.png', 'spr_louie_knockout'], ['louie-alma.png', 'spr_louie_soul'],
 ];
+/** Folhas dos Louies (574×328, células de 41×41): cor → sprite do Power. */
+const LOUIES = { azul: 'spr_s_nlouie_blue', rosa: 'spr_s_nlouie_pink', verde: 'spr_s_nlouie_green', amarelo: 'spr_s_nlouie_yellow', roxo: 'spr_s_nlouie_purple' };
 /** Sons da partida (conjunto Power, que completa o Saturn) e vozes clássicas: nome estável → arquivo no jogo. */
 const SONS = {
   bomba: 'sound/sfx_power/bomb.wav', explosao: 'sound/sfx_power/explosion.wav', item: 'sound/sfx_power/item.wav',
@@ -86,6 +90,10 @@ const SONS = {
   'voz-hurry': 'sound/voice/hurryup.wav', 'voz-tempo': 'sound/voice/timeup.wav', 'voz-comeco': 'sound/voice/start.wav',
   'voz-vencedor': 'sound/voice/winner.wav', 'voz-empate': 'sound/voice/draw.wav', 'voz-caveira': 'sound/voice/infected.wav',
   'voz-arremesso': 'sound/voice/throw.wav',
+  'louie-choca': 'sound/rooey.wav', 'louie-pulo': 'sound/rooey_jump.wav', 'louie-chute': 'sound/rooey_kick.wav',
+  'louie-rola': 'sound/rooey_run.wav', 'louie-morte': 'sound/rooey_death.wav',
+  ...Object.fromEntries(Object.entries({ azul: 'blue', rosa: 'pink', verde: 'green', amarelo: 'yellow', roxo: 'purple' })
+    .map(([pt, en]) => [`louie-${pt}`, `sound/rooey_call_${en}.wav`])),
 };
 /** Músicas: batalha (Super Bomberman, com laço) e vinhetas. */
 const MUSICAS = {
@@ -152,6 +160,14 @@ function build(extr, jogo, out) {
     tiras[file.replace('.png', '')] = { arquivo: file, w, h, quadros: frames.length };
   }
 
+  const louies = {};
+  for (const [cor, name] of Object.entries(LOUIES)) {
+    const img = sprite(name);
+    if (img.width !== 574 || img.height !== 328) throw new Error(`folha do Louie ${name} com ${img.width}×${img.height}, esperado 574×328`);
+    save(`louie-${cor}.png`, img);
+    louies[cor] = `louie-${cor}.png`;
+  }
+
   // sons e músicas do jogo (pasta original), com nome estável em som/
   mkdirSync(`${out}/som`, { recursive: true });
   const sons = {};
@@ -167,8 +183,8 @@ function build(extr, jogo, out) {
     musicas[nome] = { arquivo: dst, laco: LACO.has(nome), ...loopOf(rel, oggRate(buf)) };
   }
 
-  const pacote = { versao: 2, fundo: 'classica-fundo.png', blocos: 'classica-blocos.png', efeitos: 'efeitos.png',
-    classico: sheets.map((_, k) => `classico-${k}.png`), tiras, sons, musicas };
+  const pacote = { versao: 3, fundo: 'classica-fundo.png', blocos: 'classica-blocos.png', efeitos: 'efeitos.png',
+    classico: sheets.map((_, k) => `classico-${k}.png`), tiras, louies, sons, musicas };
   writeFileSync(`${out}/pacote.json`, `${JSON.stringify(pacote, null, 2)}\n`);
   return pacote;
 }
