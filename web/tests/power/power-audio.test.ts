@@ -31,6 +31,17 @@ describe('PowerAudio: eventos da partida → sons do Power', () => {
     expect(one({ type: 'time_up' })).toEqual(['musica:null', 'som:tempo', 'som:voz-tempo']);
     expect(one({ type: 'footstep', slot: 0 })).toEqual([]);
   });
+  it('Louies: chocar, grito da cor, habilidade e nocaute; montarias do SB4 ficam caladas', () => {
+    const m = (id: string, mount: number) => ({ type: 'mount', id, slot: 0, mount }) as GameEvent;
+    expect(one(m('mount_start', 0x13))).toEqual(['som:louie-choca']);
+    expect(one(m('mount_ready', 0x13))).toEqual(['som:louie-verde']);
+    expect(one(m('mount_ability', 0x11))).toEqual(['som:louie-chute']);
+    expect(one(m('mount_ability', 0x12))).toEqual(['som:louie-pulo']);
+    expect(one(m('mount_ability', 0x13))).toEqual(['som:louie-rola']);
+    expect(one(m('mount_ability', 0x15))).toEqual([]);
+    expect(one(m('mount_lost', 0x14))).toEqual(['som:louie-morte']);
+    expect(one(m('mount_start', 0xc))).toEqual([]);
+  });
   it('várias explosões no mesmo tick tocam o som uma vez', () => {
     const p = new FakePlayer();
     new PowerAudio(p).handle([{ type: 'explosion', cell: 1, owner: 0 }, { type: 'explosion', cell: 2, owner: 1 }]);

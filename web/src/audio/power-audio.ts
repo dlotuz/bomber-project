@@ -23,6 +23,11 @@ const VOICE_FILE: Readonly<Record<number, string>> = {
   [VOICE.battleStart]: 'voz-comeco', [VOICE.victory]: 'voz-vencedor', [VOICE.draw]: 'voz-empate',
 };
 
+/** Louies (tipos 0x11..0x15): cor do grito ao ficar pronto e som da habilidade (o Roxo não tem som próprio: as bombas
+ *  já tocam o delas). */
+const LOUIE_SOUND: Readonly<Record<number, string>> = { 0x11: 'azul', 0x12: 'rosa', 0x13: 'verde', 0x14: 'amarelo', 0x15: 'roxo' };
+const LOUIE_ABILITY_SOUND: Readonly<Record<string, string>> = { azul: 'louie-chute', rosa: 'louie-pulo', verde: 'louie-rola', amarelo: 'louie-chute' };
+
 export class PowerAudio {
   private t = 0;
   private later: { at: number; name: string }[] = [];
@@ -52,6 +57,15 @@ export class PowerAudio {
         case 'pressure_step': play('pressao'); break;
         case 'victory_sfx': play('vitoria'); break;
         case 'time_up': this.player.music(null); play('tempo', 'voz-tempo'); break;
+        case 'mount': {
+          const cor = LOUIE_SOUND[(e as { mount?: number }).mount ?? -1];
+          if (!cor) break;
+          if (e.id === 'mount_start') play('louie-choca');
+          else if (e.id === 'mount_ready') play(`louie-${cor}`);
+          else if (e.id === 'mount_ability') { const a = LOUIE_ABILITY_SOUND[cor]; if (a) play(a); }
+          else if (e.id === 'mount_lost') play('louie-morte');
+          break;
+        }
         default: break;
       }
     }
