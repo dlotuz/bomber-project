@@ -35,8 +35,8 @@ describe('eggValue', () => {
 });
 
 describe('wantMountY', () => {
-  it('alcances: C 4, D 5, E 3, F 3', () => {
-    expect(MOUNT_Y_RANGE).toEqual({ 0xc: 4, 0xd: 5, 0xe: 3, 0xf: 3 });
+  it('alcances: C 4, D 5, E 3, F 3 (e o Louie Roxo 4, a linha como a do C)', () => {
+    expect(MOUNT_Y_RANGE).toEqual({ 0xc: 4, 0xd: 5, 0xe: 3, 0xf: 3, 0x15: 4 });
     for (const [t, n] of [[0xc, 4], [0xd, 5], [0xe, 3], [0xf, 3]] as const) {
       const a = duel(t, n); a.p.bombsFree = 3;
       expect(wantMountY(a.s, a.p, yes), `tipo ${t} a ${n}`).toEqual({ dir: 2 });

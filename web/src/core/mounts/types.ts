@@ -18,7 +18,15 @@ export interface MountRider {
   dash?: boolean;        // tipo 4: investida em curso
   dashLeft?: number;     // tipo 4: ticks que faltam do teto ($58)
   dashT?: number;        // tipo 4: último tick da investida (um tick sem ela = rotina substituída)
+  /** Louies do Power: tick do último Y que fez algo (o desenho mostra a animação da habilidade a partir dele). */
+  louieT?: number;
+  /** Louie Rosa: pulo em curso (preparação e voo de `from` para `to`; `to` = `from` quando o destino é sólido). */
+  jump?: { t0: number; from: number; to: number };
 }
+
+/** Bloco destrutível chutado pelo Louie Amarelo: `cell` = casa de onde sai, `off` = px andados rumo à próxima (0..15),
+ *  `item` = o item escondido que viaja com ele (−1 = nenhum). */
+export interface Slider { cell: number; dir: 0 | 2 | 4 | 6; off: number; item: number }
 
 export interface RemountFx { t0: number; origin: number; x: number; y: number }   // x, y em 1/256 px
 
@@ -43,7 +51,7 @@ export interface EggBurst { cell: number; t0: number; mount: number }
 /** Varredura do tipo 5 (objeto $C1:6A3F): `i` = próxima casa de SWEEP_PATH. */
 export interface Sweep { i: number; born: number }
 
-export interface MountState { projectiles: MountProjectile[]; nextId: number; bursts: EggBurst[]; sweeps?: Sweep[] }
+export interface MountState { projectiles: MountProjectile[]; nextId: number; bursts: EggBurst[]; sweeps?: Sweep[]; sliders?: Slider[] }
 
 export interface MountAbility {
   type: number;
@@ -60,6 +68,12 @@ export interface MountAbility {
   yEndsTick?: boolean;
   tickProjectile?(s: RoundState, pr: MountProjectile, ev: GameEvent[]): void;
 }
+
+/** Louies do Power, lote 1 (fase Clássica PB, `rules.louies`): Azul, Rosa, Verde, Amarelo, Roxo. Aqui (sem imports)
+ *  para não cair no ciclo abilities → core-api → index. */
+export const LOUIE = { BLUE: 0x11, PINK: 0x12, GREEN: 0x13, YELLOW: 0x14, PURPLE: 0x15 } as const;
+export const LOUIE_TYPES: readonly number[] = [LOUIE.BLUE, LOUIE.PINK, LOUIE.GREEN, LOUIE.YELLOW, LOUIE.PURPLE];
+export const isLouie = (type: number): boolean => type >= LOUIE.BLUE && type <= LOUIE.PURPLE;
 
 export const MOUNTING_TICKS = 43;   // $C2:261E
 export const DISMOUNT_TICKS = 52;   // 1 ($C2:105E) + 51 ($C2:10D5)

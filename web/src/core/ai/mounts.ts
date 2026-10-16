@@ -6,7 +6,9 @@ import { shotInPlay } from '../mounts/projectile';
 import { rangeOf } from '../constants';
 
 /** A IA só lê o estado: `s.mountState` pode ser null antes do 1º tick de `play` (quem cria é o `tick` do módulo). */
-export const MOUNT_Y_RANGE: Readonly<Record<number, number>> = { 0xc: 4, 0xd: 5, 0xe: 3, 0xf: 3 };
+export const MOUNT_Y_RANGE: Readonly<Record<number, number>> = { 0xc: 4, 0xd: 5, 0xe: 3, 0xf: 3, 0x15: 4 };   // 0x15 = Louie Roxo (linha, como o C)
+/** Linha de bombas: o tipo C e o Louie Roxo. */
+const isLine = (t: number): boolean => t === 0xc || t === 0x15;
 const STEP: Readonly<Record<number, number>> = { 0: -17, 2: 1, 4: 17, 6: -1 };
 
 export function eggValue(s: RoundState, p: Player, cell: number): number | null {
@@ -14,6 +16,7 @@ export function eggValue(s: RoundState, p: Player, cell: number): number | null 
   if ((code & 0xfff0) !== 0x0970) return null;
   const r = rider(p);
   if (!r) return 3;
+  if (s.rules.louies) return 0;   // Louies: um por vez, montado o ovo não serve
   if (r.phase === 'riding' && (code & 0xf) < 8 && r.reserves.length < MAX_RESERVES) return 1;
   return 0;
 }
@@ -41,11 +44,11 @@ export function wantMountY(s: RoundState, p: Player, safeWith: (bombCells: numbe
   const range = MOUNT_Y_RANGE[r.type];
   if (!range) return null;
   if ((r.type === 0xe || r.type === 0xf) && shotInPlay(s, p.slot, r.type)) return null;   // um tiro por vez (+$C6)
-  if (r.type === 0xc && (p.disease === 0x24 || p.disease === 0x25 || p.bombsFree === 0)) return null;
+  if (isLine(r.type) && (p.disease === 0x24 || p.disease === 0x25 || p.bombsFree === 0)) return null;
   const dirs = [p.face, 0, 2, 4, 6].filter((d, i, a) => a.indexOf(d) === i) as (0 | 2 | 4 | 6)[];
   for (const dir of dirs) {
     if (!alignedEnemy(s, p, dir, range)) continue;
-    if (r.type === 0xc && !safeWith(lineCells(s, p, dir, p.bombsFree))) continue;
+    if (isLine(r.type) && !safeWith(lineCells(s, p, dir, p.bombsFree))) continue;
     return { dir };
   }
   return null;

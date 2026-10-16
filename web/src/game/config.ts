@@ -1,6 +1,6 @@
 import { CHAR_COUNT } from '../render/art/charskins';
 import { defaultRules, type Rules } from './core-api';
-import { STAGE_MAX } from './stages';
+import { STAGE_MAX, isPowerStage } from './stages';
 import type { DeviceId } from '../input/input';
 
 export type SlotKind = 'human' | 'cpu' | 'off';
@@ -30,6 +30,7 @@ export function configFromSetup(setup: SetupLike, randomSpawns: boolean, devices
     ...defaultRules(), cpuLevel: r.cpuLevel, matches: r.matches, timeIdx: r.timeIdx, suddenDeath: r.suddenDeath,
     badBomber: r.badBomber, racer: r.racer, randomSpawns, ...extras, mode: setup.mode, teams: [...setup.teams],
     active: setup.slots.map(k => k !== 'off'),
+    ...(isPowerStage(setup.stage) ? { louies: true } : {}),   // Clássica PB: ovos dos Louies do Power
   };
   return { rules, stage: setup.stage, chars: [...setup.chars], humans: setup.slots.map(k => k === 'human'),
     devices: [...devices], seed };
@@ -58,6 +59,6 @@ export function parseConfig(search: string): GameConfig {
   const cfg = configFromSetup(setup, q.get('spawns') === '1', DEFAULT_DEVICES, q.has('seed') ? int(q.get('seed'), 0, 0, 0xffff) : null,
     { allMounts: q.get('allmounts') !== '0' });
   const m = Number.parseInt(q.get('montaria') ?? '', 16);
-  if (m >= 1 && m <= 15) cfg.devMount = m;
+  if ((m >= 1 && m <= 15) || (m >= 0x11 && m <= 0x15)) cfg.devMount = m;   // 11..15 = Louies do Power
   return cfg;
 }

@@ -50,6 +50,9 @@ export interface Rules {
   teams: number[];          // time de cada slot (0/1)
   active: boolean[];        // slot participa?
   powerKey: boolean[];      // extra: slot tem tecla própria do P (POWER solta o P e o Y fica só com o soco)
+  /** Extra (fase Clássica PB, visual Power): os ovos dão só os Louies do Power, um por vez. Ausente = false (fica fora
+   *  das regras padrão para não mudar o estado das outras fases). */
+  louies?: boolean;
 }
 
 export function defaultRules(): Rules {

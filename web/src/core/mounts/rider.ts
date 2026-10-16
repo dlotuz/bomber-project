@@ -7,6 +7,7 @@ export function loseMount(s: RoundState, p: Player, r: MountRider, ev: GameEvent
   const old = r.type;
   r.t0 = s.tick;
   r.dash = false;                                          // o desmonte ($C2:105E) substitui a investida
+  if (r.jump) { r.jump = undefined; p.z = 0; }             // Louie Rosa: perder o Louie na preparação cancela o pulo
   r.phase = 'dismount';
   if (r.reserves.length > 0) {
     r.type = r.reserves.shift()!;

@@ -3,6 +3,7 @@ import type { Player } from '../types';
 import { mountAiHints } from '../ai/mounts';
 import { ABILITIES } from './abilities';
 import { tickSweeps } from './abilities/type5';
+import { tickSliders, louieInAir } from './abilities/louies';
 import { revealEgg, stepOnEgg, stealReserves } from './eggs';
 import { onHit, tickRiders } from './rider';
 import { mstate, rider, EGG_BURST_TICKS, type MountRider } from './types';
@@ -28,6 +29,7 @@ export const mountModule: MountModule = {
   bombFire(p) { const r = riding(p); return r ? ABILITIES[r.type]?.fire?.(p) ?? null : null; },
   speedLevel(p) { const r = riding(p); return r ? ABILITIES[r.type]?.speed?.(p) ?? null : null; },
   drive(s, p, ev) { const r = riding(p); return !!(r && ABILITIES[r.type]?.drive?.(s, p, r, ev)); },
+  inAir(p) { return louieInAir(p, riding(p)); },
   tick(s, ev) {
     tickRiders(s, ev);
     if (s.phase !== 'play') return;                       // L16
@@ -39,6 +41,7 @@ export const mountModule: MountModule = {
     }
     ms.projectiles = ms.projectiles.filter(pr => pr.state !== 'done');
     tickSweeps(s);
+    tickSliders(s);
     ms.bursts = ms.bursts.filter(b => s.tick - b.t0 < EGG_BURST_TICKS);   // L22: fim da explosão = DEC $1ED4
   },
   ai: mountAiHints,

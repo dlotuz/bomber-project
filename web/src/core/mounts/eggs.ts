@@ -1,6 +1,6 @@
 import type { RoundState, Player, GameEvent } from '../types';
 import { rider, mstate, sameClass, MAX_ACTIVE, MAX_RESERVES, MOUNTING_TICKS, type MountRider, type MountState } from './types';
-import { rollEggType, lockAct, isEggCode, cellAt, centerX, centerY, colOf, linOf } from './core-api';
+import { rollEggType, eggCodeOf, eggTypeOf, lockAct, isEggCode, cellAt, centerX, centerY, colOf, linOf } from './core-api';
 import { mev } from './events';
 import { dropHeld } from '../flyers';
 import { releaseGrab } from '../grab';
@@ -41,15 +41,16 @@ export function freeSlot(s: RoundState): 0 | 1 | 2 {
 export function revealEgg(s: RoundState, cell: number, ev: GameEvent[]): void {
   if (activeCount(s) >= MAX_ACTIVE) return;              // JML $C3:50C9: o bloco não dá nada
   const t = rollEggType(s);
-  s.grid[cell] = 0x0970 + t;
+  s.grid[cell] = eggCodeOf(t);
   ev.push(mev({ id: 'egg_revealed', cell, mount: t }));
 }
 
 export function stepOnEgg(s: RoundState, p: Player, cell: number, ev: GameEvent[]): void {
   const code = s.grid[cell];
   if (!isEggCode(code) || p.state !== 'alive') return;
-  const t = code & 0x0f;
+  const t = eggTypeOf(s, code);
   const r = rider(p);
+  if (r && s.rules.louies) return;   // Louies: um por vez, sem reservas (o ovo fica)
   if (!r) {
     s.grid[cell] = 0;
     const nr: MountRider = { type: t, slot: freeSlot(s) || 1, phase: 'mounting', t0: s.tick, reserves: [], trail: [], cooldown: 0, remount: false, remountFx: null };
@@ -90,7 +91,7 @@ export function stealReserves(s: RoundState, ev: GameEvent[]): void {
       r.reserves.splice(i, 1); i--;
       ev.push(mev({ id: 'egg_stolen', slot: q.slot, from: p.slot, mount: t }));
       const code = s.grid[cell];
-      s.grid[cell] = 0x0970 + t;                           // passa pelo caminho normal de pisar no ovo
+      s.grid[cell] = eggCodeOf(t);                         // passa pelo caminho normal de pisar no ovo
       stepOnEgg(s, q, cell, ev);
       s.grid[cell] = code;                                 // o ovo não estava na grade: a casa volta ao que era
     }

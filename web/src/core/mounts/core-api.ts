@@ -1,4 +1,5 @@
 import { CODE, type RoundState, type Player, type GameEvent, type PlayerAct } from '../types';
+import { LOUIE_TYPES } from './types';
 import { setAct } from '../state';
 import { addBomb, bombAt, canPlaceBomb, bombFireOf, fuseOf, explodeBomb, bombOccupies } from '../bombs';
 import { MOUNTS } from './index';
@@ -14,9 +15,14 @@ export { isEggCode } from '../state';
 export const EGG_TYPES: readonly number[] = CAPSULE_TYPES.map((v: number) => v & 0x0f);
 /** Com a senha 0164 ($C1:5DC0): $C1:5D87 & $0F = [1,2,3,4,5,6,9,A,B,C,D,E,F] × 2, por rnd(26). */
 export const EGG_TYPES_ALL: readonly number[] = CAPSULE_TYPES_ALL.map((v: number) => v & 0x0f);
-/** Tipo do ovo revelado: rnd(14) na tabela normal ou rnd(26) na da senha. */
+export { LOUIE, LOUIE_TYPES, isLouie } from './types';
+/** Tipo do ovo revelado: rnd(14) na tabela normal ou rnd(26) na da senha; com os Louies, rnd(5). */
 export const rollEggType = (s: RoundState): number =>
-  s.rules.allMounts ? EGG_TYPES_ALL[rnd(s.rng, 26)] : EGG_TYPES[rnd(s.rng, 14)];
+  s.rules.louies ? LOUIE_TYPES[rnd(s.rng, LOUIE_TYPES.length)]
+    : s.rules.allMounts ? EGG_TYPES_ALL[rnd(s.rng, 26)] : EGG_TYPES[rnd(s.rng, 14)];
+/** O ovo na grade guarda 4 bits (`0x0970 + n`); com os Louies, `n` 1..5 é o Louie `0x10 + n`. */
+export const eggCodeOf = (type: number): number => 0x0970 + (type & 0x0f);
+export const eggTypeOf = (s: RoundState, code: number): number => (s.rules.louies ? 0x10 | (code & 0x0f) : code & 0x0f);
 
 /** Bomba de `p` na casa `cell`, com as regras da colocação normal (decisão 13 do plano 6: $24 impede, $25 exige todas
  *  livres e dá fogo 10, fogo total dá 7, tipo = MOUNTS.current.bombType?.(p) ?? p.bombType). Gasta 1 disponível e emite

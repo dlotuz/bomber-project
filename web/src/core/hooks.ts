@@ -38,6 +38,7 @@ export interface MountModule {
   bombFire?(p: Player): number | null;                                      // tipo 6: fogo da bomba
   speedLevel?(p: Player): number | null;                                    // tipo B: nível de velocidade
   drive?(s: RoundState, p: Player, ev: GameEvent[]): boolean;               // tipo 4: investida (true = travado)
+  inAir?(p: Player): boolean;                                               // Louie Rosa no ar: fora do chão (sem chama)
   tick(s: RoundState, ev: GameEvent[]): void;                               // projéteis, ovo reserva
   ai?: AiMountHints;
 }

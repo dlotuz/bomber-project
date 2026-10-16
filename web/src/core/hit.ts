@@ -19,7 +19,7 @@ export function tickInv(p: Player): boolean {
 
 /** `justExpired` = a invencibilidade acabou neste tick (+$E0 da ROM): a chama ainda não mata; a pressão mata sempre. */
 export function checkHit(s: RoundState, p: Player, ev: GameEvent[], justExpired = false): void {
-  if (p.state !== 'alive' || isImmune(s, p) || airborne(p)) return;   // na mão ou voando: fora do chão
+  if (p.state !== 'alive' || isImmune(s, p) || airborne(p) || MOUNTS.current.inAir?.(p)) return;   // na mão, voando ou pulando: fora do chão
   const c = playerCell(p);
   if (c < 0) return;
   const v = s.grid[c];
