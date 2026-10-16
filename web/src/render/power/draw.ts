@@ -9,6 +9,7 @@ import type { HdSkip } from '../hdart/cover';
 import { BLOCO, EFEITO, POWER_FIELD_DX, type PowerPack } from './pack';
 import { classicCell, FACE_ROW } from './anim';
 import { drawPowerItems, type PowerFx } from './items';
+import { drawLouieFx, drawLouieRider, drawPowerSliders } from './louie';
 
 /** Canto da célula 33×33 do bomber em relação ao centro (`px(x)`, `px(y)`): corpo em x 8–23, pés em y≈30. */
 export const PLAYER_DX = -16;
@@ -22,6 +23,8 @@ const TEAM_TAG_COLORS = ['#ff5f5f', '#ffffff'];
 export const POWER_TAG_COLORS = ['#ffffff', '#a8a8a8', '#ff5f5f', '#5fa8ff', '#5fe07a'];
 const HUD_BOTTOM = 24;
 const DEATH_TICKS = 22;
+/** Montado, a cabeça fica mais alta: a etiqueta sobe junto. */
+const RIDER_TAG_UP = 14;
 /** Peça de chama do núcleo (`FLAME_PIECE`) → 1º quadro da peça em `spr_explosion`. */
 const PIECE_FRAME = [0, 8, 4, 8, 4, 20, 12, 24, 16];
 /** Afinamento do desenho sem ROM (0 cheio .. 2 fino) → quadro da peça no Power (0 grossa .. 3 fina). */
@@ -47,6 +50,7 @@ export function drawPowerArena(ctx: CanvasRenderingContext2D, round: RoundState,
       ctx.drawImage(pack.efeitos[EFEITO.explosao + f + s], x, y);
     } else if (v === CODE.FALLING) { ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(x + 2, y + 10, 12, 5); }
   }
+  drawPowerSliders(ctx, round, pack);   // blocos chutados pelo Louie Amarelo
 }
 
 /** O banco do desenho sem ROM com a bomba do Power (o resto continua o mesmo). */
@@ -71,15 +75,20 @@ function drawPowerPlayers(ctx: CanvasRenderingContext2D, round: RoundState, view
   for (const p of shown) {
     if (p.state === 'dying' && round.tick - p.hitT0 >= DEATH_TICKS) continue;
     if (p.state === 'alive' && (!invisibleVisible(p) || (p.inv & 2) !== 0)) continue;
-    const { col, row } = classicCell(p, round.tick, view.walk[p.slot]);
-    const x = px(p.x) + PLAYER_DX, y = px(p.y) + PLAYER_DY - p.z;
-    ctx.drawImage(pack.classico[p.slot % pack.classico.length][row * 10 + col], x, y);
+    const x = px(p.x) + PLAYER_DX;
+    let y = px(p.y) + PLAYER_DY - p.z;
+    if (p.state === 'alive' && drawLouieRider(ctx, round, pack, p, view.walk[p.slot])) y -= RIDER_TAG_UP;   // montado num Louie
+    else {
+      const { col, row } = classicCell(p, round.tick, view.walk[p.slot]);
+      ctx.drawImage(pack.classico[p.slot % pack.classico.length][row * 10 + col], x, y);
+    }
     if (p.state === 'alive') {
       const color = round.rules.mode === 'team' ? TEAM_TAG_COLORS[p.team] : POWER_TAG_COLORS[p.slot % POWER_TAG_COLORS.length];
       const tag = bank.text(`${p.slot + 1}P`, color);
       ctx.drawImage(tag, px(p.x) + 1 - Math.floor(tag.width / 2), Math.max(HUD_BOTTOM, y + 7 - tag.height - 1));
     }
   }
+  drawLouieFx(ctx, round, pack);   // ovo estourando ao chocar, Louie nocauteado e a alma
   // Bomber Vingador: o bomber do Power semitransparente, parado na direção dele
   ctx.globalAlpha = 0.7;
   for (const b of round.bad) ctx.drawImage(pack.classico[b.slot % pack.classico.length][(FACE_ROW[b.face] ?? 0) * 10], b.x - 1 + PLAYER_DX, b.y + PLAYER_DY);

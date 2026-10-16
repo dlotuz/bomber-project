@@ -16,6 +16,12 @@ export const MOUNT_LOOK: Readonly<Record<number, { body: string; dark: string; a
   0x6: { body: '#60a8f0', dark: '#203f8f', accent: '#ffffff', shape: 'round' },  // iéti azul
   0x9: { body: '#e8c020', dark: '#2f7f20', accent: '#d03020', shape: 'leaf' },   // tartaruga de casco amarelo
   0xb: { body: '#3f5fd8', dark: '#18287f', accent: '#e8c020', shape: 'tank' },   // robô de corda azul, chave dourada
+  // Louies do Power (fase Clássica PB; só aparecem aqui se o pacote Power não carregar)
+  0x11: { body: '#3f7fe0', dark: '#1a3a8f', accent: '#e03030', shape: 'round' },  // azul
+  0x12: { body: '#f080c0', dark: '#9a3a70', accent: '#40a0a0', shape: 'round' },  // rosa
+  0x13: { body: '#40c070', dark: '#1a6a3a', accent: '#ffffff', shape: 'round' },  // verde
+  0x14: { body: '#f0b030', dark: '#9a6a10', accent: '#d03030', shape: 'round' },  // amarelo
+  0x15: { body: '#a050c0', dark: '#50207a', accent: '#303030', shape: 'round' },  // roxo
 };
 
 function ellipse(p: Pix, cx: number, cy: number, rx: number, ry: number, fill: string, edge: string): void {

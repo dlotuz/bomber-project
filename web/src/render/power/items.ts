@@ -2,6 +2,7 @@
 // animada `spr_item_frame`, surgimento (`spr_item_spawn`) e coleta (`spr_item_pick`). Coordenadas da base de 256.
 import { GRID_H, GRID_W, ITEM, cellOf, isEggCode, isItemCode, itemOfCode, px, type GameEvent, type RoundState } from '../../core';
 import type { PowerPack } from './pack';
+import { drawPowerEgg } from './louie';
 
 /** Item do Crown Blast → quadro de `spr_item` (id do item no Power + 1; 0 = "?"). */
 const FRAME: Readonly<Record<number, number>> = {
@@ -42,7 +43,8 @@ export function drawPowerItems(ctx: CanvasRenderingContext2D, round: RoundState,
     const c = cellOf(col, lin), v = round.grid[c];
     if (!isItemCode(v) && !isEggCode(v)) continue;
     const x = 16 * col - 8, y = 16 * lin + 24, t = round.tick - round.cellT0[c];
-    drawItem(ctx, pack, itemOfCode(v), x, y, round.tick);
+    if (isEggCode(v)) drawPowerEgg(ctx, pack, x, y, round.tick);   // ovo de Louie: o ovo do Power, balançando
+    else drawItem(ctx, pack, itemOfCode(v), x, y, round.tick);
     if (t >= 0 && t < SPAWN_TICKS * SPAWN_FRAMES) ctx.drawImage(pack.tiras.surge[Math.floor(t / SPAWN_TICKS)], x - 4, y - 2);
   }
   for (const f of round.flyers) if (f.kind === 'item') drawItem(ctx, pack, f.ref, px(f.x) - 7, px(f.y) + f.z - 7, round.tick);
