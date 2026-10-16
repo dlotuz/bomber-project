@@ -23,7 +23,7 @@ describe('Louie montado', () => {
     const s = mounted(LOUIE.BLUE, 4), p = s.players[0], ctx = fakeCtx();
     expect(drawLouieRider(ctx, s, fakePack(), p, 0)).toBe(true);
     const lx = px(p.x) + LOUIE_DX, ly = px(p.y) + LOUIE_DY;
-    expect(ctx.calls).toEqual([{ tag: 'bomber0:68', x: lx + 4, y: ly + 9 - 22 }, { tag: 'louie-azul:0', x: lx, y: ly }]);
+    expect(ctx.calls).toEqual([{ tag: 'bomber0:68', x: lx + 4, y: ly + 9 - 27 }, { tag: 'louie-azul:0', x: lx, y: ly }]);
   });
   it('de costas: a cabeça vai na frente; cada cor usa a folha dela', () => {
     const s = mounted(LOUIE.PURPLE, 0), ctx = fakeCtx();

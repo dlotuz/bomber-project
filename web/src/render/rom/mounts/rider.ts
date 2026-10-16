@@ -148,6 +148,7 @@ function remountFxPieces(a: RomAssets, stage: number, r: NonNullable<ReturnType<
 // T14b: notas/brilho também usam esse `frame` (visualTick), não `hostFrame` — congelam junto com o resto no TIME UP.
 export const riderHook: RomPlayerHook = (s, p, a, hostFrame, frame = hostFrame) => {
   const r = rider(p);
+  if (r && !RIDER_ANIMS[r.type]) return null;   // Louie do Power (só no desenhista Power): a ROM desenha o bomber padrão
   const X = Math.floor(p.x / 256), Y = Math.floor(p.y / 256);
   const pal = PLAYER_OBJ_PAL[p.slot] ?? 0;
 

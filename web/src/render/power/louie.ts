@@ -13,7 +13,8 @@ export const LOUIE_DX = -20, LOUIE_DY = -32;
 /** Cabeça do bomber montado: célula da folha do bomber (linha * 10 + coluna) por face, e onde fica em relação à
  *  célula do Louie (dy por face; nos lados, dx puxa a cabeça para as costas do Louie). */
 const HEAD_CELL: Readonly<Record<number, number>> = { 4: 68, 2: 69, 0: 78, 6: 79 };
-const HEAD_DY: Readonly<Record<number, number>> = { 4: -22, 2: -20, 0: -18, 6: -20 };
+/** Base da cabeça (linha 31 da célula do bomber) a 26 px dos pés do Louie de frente, 24 nos lados e 20 de costas. */
+const HEAD_DY: Readonly<Record<number, number>> = { 4: -27, 2: -25, 0: -21, 6: -25 };
 const HEAD_DX: Readonly<Record<number, number>> = { 4: 0, 2: -3, 0: 0, 6: 3 };
 /** Linha de comemoração de cada cor (as folhas não seguem a mesma ordem). */
 const WIN_ROW = [6, 6, 6, 6, 7];
