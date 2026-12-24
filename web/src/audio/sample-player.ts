@@ -1,6 +1,7 @@
 // Tocador de amostras do Power (WAV/OGG do power-pack) com WebAudio. Contexto próprio, criado no 1º gesto
 // (`resume`); os arquivos são decodificados sob demanda e guardados. Uma música por vez, com o laço do Power.
 import type { SamplePlayer } from './power-audio';
+import type { AudioOutput } from './output';
 import type { PowerMusic } from '../render/power/pack';
 
 interface Urls { sons: Record<string, string>; musicas: Record<string, PowerMusic> }
@@ -9,6 +10,9 @@ const FADE_TAU = 0.15, FADE_STOP = 0.8;
 
 export class WebSamplePlayer implements SamplePlayer {
   private ctx: AudioContext | null = null;
+  /** Soma de sons e música, já no volume das Opções (o CLIPE grava daqui). */
+  private master: GainNode | null = null;
+  private readonly outputListeners: ((o: AudioOutput) => void)[] = [];
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
@@ -21,15 +25,26 @@ export class WebSamplePlayer implements SamplePlayer {
 
   constructor(private urls: () => Urls | null) {}
 
+  /** A saída do Power (nasce no 1º gesto); null antes disso. */
+  get output(): AudioOutput | null { return this.ctx && this.master ? { ctx: this.ctx, node: this.master } : null; }
+  /** Avisa quando a saída nasce; se já existe, avisa na hora. */
+  onOutput(f: (o: AudioOutput) => void): void {
+    this.outputListeners.push(f);
+    if (this.output) f(this.output);
+  }
+
   /** A cada gesto: cria/retoma o contexto e pré-carrega os sons (a 1ª explosão não espera o download). */
   resume(): void {
     if (!this.ctx) {
       try { this.ctx = new AudioContext(); } catch { return; }
+      this.master = this.ctx.createGain();
+      this.master.connect(this.ctx.destination);
       this.sfxGain = this.ctx.createGain();
       this.musicGain = this.ctx.createGain();
-      this.sfxGain.connect(this.ctx.destination);
-      this.musicGain.connect(this.ctx.destination);
+      this.sfxGain.connect(this.master);
+      this.musicGain.connect(this.master);
       this.setVolume(...this.vol);
+      for (const f of this.outputListeners) f(this.output!);
     }
     void this.ctx.resume();
     const u = this.urls();

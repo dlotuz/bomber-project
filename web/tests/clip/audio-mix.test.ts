@@ -67,4 +67,15 @@ describe('som do clipe (APU + MÚSICA PRÓPRIA)', () => {
     (e.el as { muted: boolean }).muted = true; e.fire('el:volumechange');
     expect(m.ownGain).toBe(0);
   });
+  it('a saída do Power (outro contexto) entra na gravação uma vez, sem mexer na saída normal dela', () => {
+    const { ctx, log, apu } = fakeCtx();
+    const m = new ClipAudioMix(ctx, apu, t => ({ tracks: t }) as unknown as MediaStream);
+    const plog: string[] = [];
+    const node = { connect(to: { name: string }) { plog.push(`power->${to.name}`); return to; } } as unknown as AudioNode;
+    const pctx = { createMediaStreamDestination: () => ({ name: 'tap', stream: { tracks: ['power'] } }) } as unknown as AudioContext;
+    m.attachOutput({ ctx: pctx, node });
+    m.attachOutput({ ctx: pctx, node });
+    expect(plog).toEqual(['power->tap']);
+    expect(log.filter(l => l.startsWith('src'))).toEqual(['src(power)#1->dest']);
+  });
 });

@@ -98,7 +98,7 @@ const display = createDisplay(document.getElementById('screen') as HTMLCanvasEle
 const ctx = display.ctx;
 const bank = new SpriteBank();
 // CLIPE (Opções > Clipe): grava os últimos segundos da partida (só no Chrome: quadro-chave periódico, src/clip/support.ts).
-// O quadro do clipe sai do #screen já apresentado; o som, do APU e da MÚSICA PRÓPRIA. O botão é lido aqui, no próprio
+// O quadro do clipe sai do #screen já apresentado; o som, do APU, da MÚSICA PRÓPRIA e do Power. O botão é lido aqui, no próprio
 // aparelho (InputManager.takeClip), fora do lockstep: na sala online, só quem apertou grava.
 const clipSupport = detectClipSupport();
 app.clipSupported = clipSupport.ok;
@@ -113,10 +113,12 @@ const clipAudio = (): ClipAudioMix | null => {
   if (clipMix?.out !== out) {
     clipMix = { out, mix: new ClipAudioMix(out.ctx, out.node) };
     if (ownMusic.element) clipMix.mix.attach(ownMusic.element);
+    if (powerPlayer.output) clipMix.mix.attachOutput(powerPlayer.output);
   }
   return clipMix.mix;
 };
 ownMusic.onElement(el => clipMix?.mix.attach(el));
+powerPlayer.onOutput(o => clipMix?.mix.attachOutput(o));   // Clássica PB: sons e música do Power
 const battleNow = (): BattleScreen | null => (app.screen.id === 'battle' ? (app.screen as BattleScreen) : null);
 const clip = new ClipController({
   supported: clipSupport.ok,
