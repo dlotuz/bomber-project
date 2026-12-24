@@ -6,14 +6,14 @@ import { cellAt, cellCenter, colOf, faceStep, inField, linOf } from '../units';
 import { playerCell, standing } from '../state';
 import { bombAt, bombById, bombOccupies } from '../bombs';
 import { canKick, kickable, stopKick } from '../kick';
-import { aimThrow, handFrom } from '../flyers';
+import { aimThrow, handFrom, tossHeld } from '../flyers';
 import { MOUNTS } from '../mounts';
-import { SAFE, crossCells, firstLanding, flightEnd, hazards, kickPath, type Hazard } from './danger';
+import { SAFE, crossCells, firstLanding, flightEnd, gridFlameAt, hazards, kickPath, type Hazard } from './danger';
 import { centered, enterTicks, escape, hasRefuge, ticksPerCell, walkBlocked } from './nav';
 import { fork, survives } from './whatif';
 import { oldestRemote, type Brain } from './brain';
 import { aiRoll, type AiLevel } from './level';
-import { isImmune } from '../hit';
+import { isImmune, offGrid } from '../hit';
 import { airborne } from '../grab';
 
 /** Casa que bloqueia o avanço do P e o empurrão (bit $8000: parede, pilar, soft, bomba, queimando, pressão). */
@@ -76,16 +76,19 @@ function launch(sim: RoundState, id: number, flight: `throw${2 | 3 | 4 | 5}` | '
 export function killFuse(s: RoundState, p: Player, b: Bomb, land: number, dir: 0 | 1 | 2 | 3): number {
   if (land < 0 || !inField(colOf(land), linOf(land))) return -1;
   if ((s.grid[land] & 0x0800) !== 0 || bombOccupies(s, land, b)) return -1;   // quica antes do teste de jogador ($C1:27A4)
-  const there = s.players.filter(q => standing(q) && q.heldBy < 0 && !q.flying && q.act !== 'dropped' && playerCell(q) === land);
+  const there = s.players.filter(q => standing(q) && q.heldBy < 0 && !q.flying && q.act !== 'dropped' && !offGrid(q) && playerCell(q) === land);
   if (!there.length || there.some(q => !isFoe(s, p, q))) return -1;
   if (!there.some(q => q.act !== 'stunned' && q.inv <= 0)) return -1;            // $C2:59D6: invencível não é atordoado
   const [x, y] = cellCenter(land);
   const f: Flyer = { id: -1, kind: 'bomb', ref: b.id, x, y, z: 0, dir, flight: 'bounce', script: 0, i: 0, born: s.tick };
   const e = flightEnd(s, f);
   if (e.cell < 0) return -1;
-  if (!crossCells(s, e.cell, b.fire, b.type === 2, undefined, true, b.level ?? 0).cells.includes(land)) return -1;
+  // pousando na chama, explode 2 ticks depois com as chamas de agora ainda acesas: o braço para nelas como no núcleo
+  const inFlame = s.grid[e.cell] === CODE.FLAME;
+  const fl = inFlame ? gridFlameAt(s, e.t + CHAIN_DELAY) : undefined;
+  if (!crossCells(s, e.cell, b.fire, b.type === 2, undefined, true, b.level ?? 0, fl).cells.includes(land)) return -1;
   const limit = STUN_TICKS + KILL_SLACK - e.t - 2;                                // a chama chega no offset e.t + pavio + 2
-  if (s.grid[e.cell] === CODE.FLAME) return e.t + CHAIN_DELAY + 1 <= STUN_TICKS + KILL_SLACK ? FUSE_LONG : -1;
+  if (inFlame) return e.t + CHAIN_DELAY + 1 <= STUN_TICKS + KILL_SLACK ? FUSE_LONG : -1;
   if (b.type === 1) return b.owner === p.slot && !b.bad ? FUSE_LONG : -1;          // remota: só a nossa (o B detona)
   return limit;
 }
@@ -129,7 +132,7 @@ function wantB(s: RoundState, p: Player, level: AiLevel, brain: Brain): boolean 
   if (!b) return false;
   const c = b.state === 'kicked' ? cellAt(b.x, b.y) : b.cell;
   if (c < 0) return false;
-  const cross = new Set(crossCells(s, c, b.fire, false, undefined, true, b.level ?? 0).cells);
+  const cross = new Set(crossCells(s, c, b.fire, false, undefined, true, b.level ?? 0, gridFlameAt(s, 1)).cells);   // detona já
   const w = who(s, p, cross);
   if (w.ours || !(w.foe || (s.tick >= b.born + FUSE && b.state === 'idle'))) return false;
   if (routeCells(s, p, brain, ROUTE_HORIZON).some(i => cross.has(i))) return false;
@@ -274,7 +277,7 @@ export function incomingStun(s: RoundState, p: Player): { avoid: ReadonlySet<num
       if (!inField(colOf(c), linOf(c))) break;
       line.push(c);
       if (k === 1 && c === here) hit = true;                       // B: larga a bomba na casa da frente
-      if (k >= 2 && s.players.some(o => o !== q && standing(o) && o.heldBy < 0 && !o.flying && playerCell(o) === c)) {
+      if (k >= 2 && s.players.some(o => o !== q && standing(o) && o.heldBy < 0 && !o.flying && o.act !== 'dropped' && playerCell(o) === c)) {
         if (c === here) hit = true;                                // arremesso: cai no 1º jogador da linha (2..4)
         break;
       }
@@ -429,9 +432,7 @@ function glove(s: RoundState, p: Player, level: AiLevel, brain: Brain, last: num
           const chance = b.fuse <= kf ? level.dropKill : level.dropStun;
           if (unsafe || aiRoll(b.id, p.slot, 11, brain.seed) < chance) {
             const sim = fork(s);
-            sim.players[p.slot].carry = -1;
-            const [x, y] = cellCenter(here);
-            launch(sim, b.id, 'bounce', (p.face >> 1) as 0 | 1 | 2 | 3, { x, y, z: 0 });
+            tossHeld(sim, sim.players[p.slot]);                        // o B do núcleo ($C2:4BC4): 1 casa, da mão
             if (survives(sim, p.slot, level, DETONATE_TICKS)) { brain.liftAt = -1; brain.cool = s.tick + GLOVE_COOL; return BTN.A | BTN.B; }
           }
         }

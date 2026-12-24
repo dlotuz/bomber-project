@@ -1,6 +1,6 @@
 import type { App, Screen } from '../app/app';
 import type { SpriteBank } from '../render/sprite-bank';
-import type { MatchSession } from '../game/match-session';
+import { nextRoundIsPower, type MatchSession } from '../game/match-session';
 import { BTN } from '../game/core-api';
 import { SCORE, NEXT_ROUND } from '../game/timeline';
 import { FADE_OUT_1, shortBlack } from '../app/fade';
@@ -46,7 +46,7 @@ export function scoreboardScreen(app: App, ms: MatchSession): Screen & {
         app.transition(() => battleScreen(app, ms), shortBlack({
           out: FADE_OUT_1, black: NEXT_ROUND.afterScore, in: [],
           cues: [
-            { at: NEXT_ROUND.bankAt, run: a => a.audio.bank(BANK.battle) },
+            { at: NEXT_ROUND.bankAt, run: a => { a.audio.setPowerStage(nextRoundIsPower(ms)); a.audio.bank(BANK.battle); } },
             { at: NEXT_ROUND.musicAt, run: a => a.audio.music(MUSIC.battle) },
           ],
         }));

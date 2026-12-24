@@ -1,5 +1,5 @@
 import type { App, Screen } from '../app/app';
-import type { MatchSession } from '../game/match-session';
+import { nextRoundIsPower, type MatchSession } from '../game/match-session';
 import { BTN } from '../game/core-api';
 import { DRAW_SCENE, NEXT_ROUND, drawColor, drawScale } from '../game/timeline';
 import { BANK, MUSIC, VOICE } from '../app/audio';
@@ -27,7 +27,7 @@ export function drawScreen(app: App, ms: MatchSession): Screen & { readonly s: n
         app.transition(() => battleScreen(app, ms), shortBlack({
           out: FADE_OUT_1, black: NEXT_ROUND.afterDraw, in: [],
           cues: [
-            { at: NEXT_ROUND.bankAt, run: a => a.audio.bank(BANK.battle) },
+            { at: NEXT_ROUND.bankAt, run: a => { a.audio.setPowerStage(nextRoundIsPower(ms)); a.audio.bank(BANK.battle); } },
             { at: NEXT_ROUND.musicAt, run: a => a.audio.music(MUSIC.battle) },
           ],
         }));

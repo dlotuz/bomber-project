@@ -1,11 +1,13 @@
 import { defaultRules } from '../game/core-api';
 import { STAGE_MAX } from '../game/stages';
+import { RANDOM_STAGE } from '../game/stage-choice';
 import {
   DEFAULT_KEYMAPS, DEFAULT_PADMAP, DEVICE_IDS, KEY_FIELDS, PAD_FIELDS,
   type DeviceId, type KeyMap, type PadMap,
 } from '../input/input';
 import { SCREEN_KINDS, type ScreenKind } from '../render/display';
 import { CHARACTERS } from '../render/art/bomber';
+import { CLIP_SECONDS, DEFAULT_CLIP_KEY, DEFAULT_CLIP_PAD, type ClipSeconds } from '../clip/binding';
 
 export type SlotKind = 'human' | 'cpu' | 'off';
 
@@ -24,10 +26,19 @@ export interface Options {
   allMounts: boolean;    // MONTARIAS EXTRAS: ovos dos 13 tipos (senha 0164 do original); padrão SIM
   screen: ScreenKind;    // 'hd' (padrão): altura toda em 4:3 + laterais borradas; 'classic': inteiros, pixel 8:7, bordas pretas
   smooth: boolean;       // filtro suave (pixel art ampliada com bordas lisas); padrão NÃO (nítido)
+  ownMusic: boolean;     // MÚSICA PRÓPRIA: as faixas do jogador (audio/own-music.ts) tocam na batalha; padrão SIM (sem faixas, nada muda)
+  // CLIPE (src/clip): grava os últimos segundos da partida; padrão desligado (o codificador custa CPU)
+  clipOn: boolean;
+  clipSec: ClipSeconds;  // duração do clipe: 10, 15 (padrão) ou 30 s
+  clipKey: string;       // tecla (KeyboardEvent.code) que salva o clipe; '' = nenhuma; padrão F8
+  clipPad: number;       // botão bruto de qualquer controle (layout "standard") que salva o clipe; -1 = nenhum; padrão 8 (SELECT)
 }
 
 export function defaultOptions(): Options {
-  return { randomSpawns: true, musicVol: 8, sfxVol: 8, gloveEscape: 10, throwStun: false, sleepSec: 3, fx: true, allMounts: true, screen: 'hd', smooth: false };
+  return {
+    randomSpawns: true, musicVol: 8, sfxVol: 8, gloveEscape: 10, throwStun: false, sleepSec: 3, fx: true, allMounts: true, screen: 'hd', smooth: false, ownMusic: true,
+    clipOn: false, clipSec: 15, clipKey: DEFAULT_CLIP_KEY, clipPad: DEFAULT_CLIP_PAD,
+  };
 }
 
 /** Slots de Opções → Controles: dispositivo, teclas e botões dos 5 jogadores. */
@@ -36,13 +47,13 @@ export interface ControlPreset { devices: DeviceId[]; keymaps: KeyMap[]; padmaps
 export type GameplayPreset = Pick<Options, 'randomSpawns' | 'gloveEscape' | 'throwStun' | 'sleepSec'>;
 export const SLOT_COUNT = 3;
 
-/** DEV CONTROLES (Opções → Controles, depois do slot 3; fixo): três jogadores no teclado (a config "3 teclados" do
- *  emulador) e P4/P5 nos controles 2 e 1. P1 com as teclas de poder próprias (J bomba, H dancinha, G soco, Y para a
- *  bomba, T poder do P); P2 com o poder do P no Num7; P3 com o P no Delete. */
+/** DEV CONTROLES (Opções → Controles, depois do slot 3; fixo): P1 e P3 no teclado, P2 no controle 1 com o poder do P
+ *  no RT (o R vai para o RB), P4 e P5 nos controles 2 e 3 com o P no RB. P1 com as teclas de poder próprias (J bomba,
+ *  H dancinha, G soco, Y para a bomba, T poder do P); P3 com o P no Delete. As teclas do P2 ficam para os menus. */
 export function devControls(): ControlPreset {
   const none = { l: '', r: '' };
   return {
-    devices: ['kb', 'kb', 'kb', 'gp1', 'gp0'],
+    devices: ['kb', 'gp0', 'kb', 'gp1', 'gp2'],
     keymaps: [
       { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', a: 'KeyJ', b: 'KeyH', y: 'KeyG', x: 'KeyY', power: 'KeyT',
         start: 'Digit2', select: 'Digit1', ...none },
@@ -52,7 +63,7 @@ export function devControls(): ControlPreset {
         power: 'Delete', start: '', select: '', ...none },
       { ...DEFAULT_KEYMAPS[3] }, { ...DEFAULT_KEYMAPS[4] },
     ],
-    padmaps: [0, 1, 2, 3, 4].map(() => ({ ...DEFAULT_PADMAP })),
+    padmaps: [0, 1, 2, 3, 4].map(i => (i === 1 ? { ...DEFAULT_PADMAP, power: 7, r: 5 } : { ...DEFAULT_PADMAP })),
   };
 }
 
@@ -70,6 +81,7 @@ export interface Setup {
   teams: number[];
   rules: RuleChoices;
   chars: number[];
+  /** Fase escolhida (game/stages.ts) ou ALEATÓRIO (`RANDOM_STAGE`, game/stage-choice.ts). */
   stage: number;
 }
 
@@ -204,6 +216,11 @@ export function normalizeSettings(raw: unknown): Settings {
       // TELA e FILTRO SUAVE saíram das Opções: valem sempre HD e nítido (o `?tela=` e o `?filtro=` na URL ainda mandam)
       screen: d.options.screen,
       smooth: d.options.smooth,
+      ownMusic: bool(ro.ownMusic, d.options.ownMusic),
+      clipOn: bool(ro.clipOn, d.options.clipOn),
+      clipSec: oneOf(ro.clipSec, CLIP_SECONDS, d.options.clipSec),
+      clipKey: typeof ro.clipKey === 'string' && ro.clipKey.length < 32 ? ro.clipKey : d.options.clipKey,
+      clipPad: intIn(ro.clipPad, -1, 31, d.options.clipPad),
     },
     setup: {
       mode: oneOf(s.mode, ['ffa', 'team'] as const, ds.mode),
@@ -218,7 +235,8 @@ export function normalizeSettings(raw: unknown): Settings {
         racer: bool(rr.racer, ds.rules.racer),
       },
       chars: five(s.chars, (x, i) => intIn(x, 0, CHARACTERS.length - 1, ds.chars[i])),
-      stage: intIn(s.stage, 1, STAGE_MAX, ds.stage),
+      // ALEATÓRIO fica salvo como ALEATÓRIO (o cursor volta nele); a fase sorteada vale só para a partida
+      stage: s.stage === RANDOM_STAGE ? RANDOM_STAGE : intIn(s.stage, 1, STAGE_MAX, ds.stage),
     },
     controlSlots: slots(r.controlSlots, d.controlSlots, x => normalizeControlPreset(x, d)),
     gameplaySlots: slots(r.gameplaySlots, d.gameplaySlots, x => normalizeGameplayPreset(x, d.options)),

@@ -9,15 +9,18 @@ const mem = (): StorageLike & { data: Map<string, string> } => {
 };
 
 describe('configurações v4', () => {
-  it('padrão: versão 4, já com o DEV CONTROLES carregado (3 teclados, P4/P5 nos controles 2 e 1), teclas e botões por jogador, opções', () => {
+  it('padrão: versão 4, já com o DEV CONTROLES carregado (P1/P3 no teclado, P2/P4/P5 nos controles 1, 2 e 3), teclas e botões por jogador, opções', () => {
     const s = defaultSettings();
     expect(s.version).toBe(4);
-    expect(s.devices).toEqual(['kb', 'kb', 'kb', 'gp1', 'gp0']);
+    expect(s.devices).toEqual(['kb', 'gp0', 'kb', 'gp1', 'gp2']);
+    expect([s.padmaps[1].power, s.padmaps[1].r]).toEqual([7, 5]);   // P2: P no RT, R no RB
+    expect(s.padmaps[3].power).toBe(5);                               // P4/P5: P no RB
     expect(s.keymaps[1].power).toBe('Numpad7');
     expect([s.keymaps.length, s.padmaps.length]).toEqual([5, 5]);
     expect(s.padmaps[4]).toEqual(DEFAULT_PADMAP);
     expect(s.keymaps[2].a).toBe('Enter');
-    expect(s.options).toEqual({ randomSpawns: true, musicVol: 8, sfxVol: 8, gloveEscape: 10, throwStun: false, sleepSec: 3, fx: true, allMounts: true, screen: 'hd', smooth: false });
+    expect(s.options).toEqual({ randomSpawns: true, musicVol: 8, sfxVol: 8, gloveEscape: 10, throwStun: false, sleepSec: 3, fx: true, allMounts: true, screen: 'hd', smooth: false, ownMusic: true,
+      clipOn: false, clipSec: 15, clipKey: 'F8', clipPad: 8 });
     expect(s.setup.rules).not.toHaveProperty('randomSpawns');
   });
   it('salva e carrega de volta', () => {
@@ -66,7 +69,8 @@ describe('configurações v4', () => {
   it('valores inválidos caem no padrão', () => {
     const s = normalizeSettings({ padmaps: [{ a: -1, b: 99, x: 'q' }], options: { musicVol: 11, sfxVol: 2.5, randomSpawns: 'sim', gloveEscape: 99 } });
     expect(s.padmaps[0]).toEqual(DEFAULT_PADMAP);
-    expect(s.options).toEqual({ randomSpawns: true, musicVol: 8, sfxVol: 8, gloveEscape: 10, throwStun: false, sleepSec: 3, fx: true, allMounts: true, screen: 'hd', smooth: false });
+    expect(s.options).toEqual({ randomSpawns: true, musicVol: 8, sfxVol: 8, gloveEscape: 10, throwStun: false, sleepSec: 3, fx: true, allMounts: true, screen: 'hd', smooth: false, ownMusic: true,
+      clipOn: false, clipSec: 15, clipKey: 'F8', clipPad: 8 });
   });
   it('efeitos visuais: padrão ligado, campo ausente em configuração antiga vira true, lixo vira padrão', () => {
     expect(defaultSettings().options.fx).toBe(true);
@@ -83,6 +87,15 @@ describe('configurações v4', () => {
     const old = normalizeSettings({ options: { blurBorders: false, hdArt: true } }).options as unknown as Record<string, unknown>;
     expect(old.screen).toBe('hd');
     expect('hdArt' in old || 'blurBorders' in old).toBe(false);
+  });
+  it('CLIPE: padrão desligado, 15 s, F8 e SELECT (botão 8); valores salvos voltam; lixo vira padrão', () => {
+    const ok = normalizeSettings({ options: { clipOn: true, clipSec: 30, clipKey: 'KeyP', clipPad: -1 } }).options;
+    expect([ok.clipOn, ok.clipSec, ok.clipKey, ok.clipPad]).toEqual([true, 30, 'KeyP', -1]);
+    expect(normalizeSettings({ options: { clipSec: 10 } }).options.clipSec).toBe(10);
+    const cleared = normalizeSettings({ options: { clipKey: '' } }).options;
+    expect(cleared.clipKey).toBe('');
+    const bad = normalizeSettings({ options: { clipOn: 'sim', clipSec: 20, clipKey: 7, clipPad: 99 } }).options;
+    expect([bad.clipOn, bad.clipSec, bad.clipKey, bad.clipPad]).toEqual([false, 15, 'F8', 8]);
   });
   it('JSON corrompido → padrão; falha ao gravar não derruba', () => {
     const st = mem();
@@ -105,7 +118,7 @@ describe('slots de controles e jogabilidade', () => {
       gameplaySlots: [null, { gloveEscape: 99, sleepSec: 5 }, 'x'],
     });
     expect(s.controlSlots[0]).toBeNull();
-    expect([s.controlSlots[1]!.devices[1], s.controlSlots[1]!.keymaps[0].a]).toEqual(['kb', 'KeyZ']);
+    expect([s.controlSlots[1]!.devices[1], s.controlSlots[1]!.keymaps[0].a]).toEqual(['gp0', 'KeyZ']);   // 'xx' cai no padrão do P2 (controle 1)
     expect(s.gameplaySlots).toEqual([null, { randomSpawns: true, gloveEscape: 10, throwStun: false, sleepSec: 5 }, null]);
   });
 });

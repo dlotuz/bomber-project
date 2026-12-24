@@ -7,12 +7,14 @@ import { CHAIN_DELAY, LIFT_TICKS, PUNCH_TICKS, THROW_TICKS } from './constants';
 import { SUB, cellCenter, cellOf, centerX, centerY, colAt, colOf, faceStep, inField, inGrid, linAt, linOf, wrapFlight } from './units';
 import { isEggCode, isItemCode, itemCode, newId, playerCell, setAct, standing } from './state';
 import { bombAt, bombById, bombOccupies, removeBomb } from './bombs';
-import { hitPlayer, stunPlayer } from './hit';
+import { hitPlayer, offGrid, stunPlayer } from './hit';
 
 /** Quiques seguidos antes de a bomba sumir e voltar ao dono (proteção contra laço; 🟡). */
 const MAX_BOUNCES = 32;
-/** De pé e no chão (fora da mão de alguém e sem estar voando): conta como vítima e obstáculo. */
-const grounded = (q: Player): boolean => standing(q) && q.heldBy < 0 && !q.flying;
+/** De pé no chão, na ocupação $7F:1000: fora quem está na mão, voando ou no pulo de quem saiu da luva ($C2:1C35 —
+ *  emulador, aj-grabinv/bombhead.py: a bomba pousa na casa dele sem atordoar e a mira passa por cima). Conta como
+ *  vítima e obstáculo. */
+const grounded = (q: Player): boolean => standing(q) && q.heldBy < 0 && !q.flying && q.act !== 'dropped';
 
 /** Ponto de partida de um arremesso a partir da mão em (x, y): horizontal com altura −16; vertical 16 px acima. */
 export function handFrom(x: number, y: number, dir: 0 | 1 | 2 | 3): { x: number; y: number; z: number } {
@@ -41,7 +43,7 @@ function scriptOf(f: Flyer): Script {
     case 'punch': return PUNCH[f.dir];
     case 'bounce': return BOUNCE[f.dir];
     case 'item': return ITEM_FLIGHT[f.script].script;
-    default: return THROW[Number(f.flight.slice(5)) as 2 | 3 | 4 | 5][f.dir];
+    default: return THROW[Number(f.flight.slice(5)) as 1 | 2 | 3 | 4 | 5][f.dir];
   }
 }
 const vertical = (dir: number): boolean => dir === 0 || dir === 2;
@@ -93,7 +95,9 @@ function land(s: RoundState, f: Flyer, ev: GameEvent[]): void {
   // $C1:27A4: casa com bit $0800 (bomba $C900, bloco, queimando $EDC0, item, caveira) ou com bomba chutada ([$38] bit $4000) quica
   // ($C1:2868) antes do teste de jogador ($C1:280B → $C1:294D): quem está sobre uma bomba não é atordoado.
   const blocked = out || (v & 0x0800) !== 0 || bombOccupies(s, cell);
-  const victims = blocked ? [] : s.players.filter(q => grounded(q) && playerCell(q) === cell);
+  // $C1:294D acha os jogadores pela ocupação ([$38] & $3FF0): montando/desmontando não está nela, e a bomba pousa na
+  // casa como se ela estivesse vazia (emulador, aj-stuninv: P2 desmontando, a bomba socada fica $C900 embaixo dele)
+  const victims = blocked ? [] : s.players.filter(q => grounded(q) && !offGrid(q) && playerCell(q) === cell);
   // Reflect: bomba da luva caindo em quem segura bomba com a luva volta na direção de quem jogou (só luva × luva)
   const reflector = f.glove ? victims.find(q => q.carry >= 0) : undefined;
   if (reflector) { reflect(s, f, reflector, ev); return; }
@@ -134,17 +138,22 @@ function landPlayer(s: RoundState, f: Flyer, cell: number, out: boolean, v: numb
   if (f.script > MAX_BOUNCES) settle(cell);
 }
 
+/** Um passo do script de `f`; no último, pousa. */
+function advance(s: RoundState, f: Flyer, ev: GameEvent[]): void {
+  const sc = scriptOf(f);
+  const [dx, dy] = sc[f.i++];
+  f.x += dx * SUB;
+  if (vertical(f.dir)) f.y += dy * SUB; else f.z += dy;
+  wrap(f);
+  if (f.kind === 'player') { const q = s.players[f.ref]; if (q) { q.x = f.x; q.y = f.y; q.z = Math.max(0, -f.z); } }
+  if (f.i >= sc.length) land(s, f, ev);
+}
+
 export function tickFlyers(s: RoundState, ev: GameEvent[]): void {
   if (s.phase === 'won') return;
   for (const f of [...s.flyers]) {
     if (f.born === s.tick || !s.flyers.includes(f)) continue;
-    const sc = scriptOf(f);
-    const [dx, dy] = sc[f.i++];
-    f.x += dx * SUB;
-    if (vertical(f.dir)) f.y += dy * SUB; else f.z += dy;
-    wrap(f);
-    if (f.kind === 'player') { const q = s.players[f.ref]; if (q) { q.x = f.x; q.y = f.y; q.z = Math.max(0, -f.z); } }
-    if (f.i >= sc.length) land(s, f, ev);
+    advance(s, f, ev);
   }
 }
 
@@ -197,26 +206,20 @@ export function throwHeld(s: RoundState, p: Player, ev: GameEvent[]): void {
   ev.push({ type: 'throw', slot: p.slot });
 }
 
-/** Luva, B: a bomba sai da mão quicando 1 casa para a frente; o pouso (`land`) cuida do resto — parede ou bomba:
- *  quica mais uma casa; jogador: fica atordoado e ela quica para a casa seguinte. */
+/** A bomba sai da mão ($C2:4BC4: +$8C = 0 em $C2:4BFE, +$1C = 9 → $C1:25EA) — B da luva, soco/P com ela na mão,
+ *  dança, atordoamento, empurrão do P, morte, gangorra. Cai na casa da frente com o script de 1 casa da luva
+ *  ($C1:2579), saindo da mão como o arremesso; o pouso (`land`) cuida do resto — parede ou bomba: quica mais uma casa;
+ *  jogador: fica atordoado e ela quica para a casa seguinte; quem segura bomba com a luva: reflete. O objeto da bomba
+ *  roda depois dos jogadores e já dá o 1º passo no tick da soltura: 11 passos, parada em T+10 (emulador, aj-socoluva). */
 export function tossHeld(s: RoundState, p: Player): void {
   const b = bombById(s, p.carry);
   p.carry = -1; p.throwQueued = false;
   if (!b) return;
+  const dir = (p.face >> 1) as 0 | 1 | 2 | 3;
   const [x, y] = cellCenter(playerCell(p));
-  launchBomb(s, b, 'bounce', (p.face >> 1) as 0 | 1 | 2 | 3, { x, y, z: 0 }).glove = true;   // caindo direto: reflete
-}
-
-/** Atordoado segurando bomba: ela cai na casa da frente (piso livre, sem bomba nem jogador); senão, como `dropHeld`. */
-export function dropFront(s: RoundState, p: Player): void {
-  const b = bombById(s, p.carry);
-  const c = faceStep(playerCell(p), p.face);
-  if (!b || c < 0 || s.grid[c] !== CODE.FLOOR || bombOccupies(s, c) || s.players.some(q => grounded(q) && playerCell(q) === c)) {
-    dropHeld(s, p);
-    return;
-  }
-  p.carry = -1; p.throwQueued = false;
-  b.state = 'idle'; b.cell = c; [b.x, b.y] = cellCenter(c); s.grid[c] = CODE.BOMB;
+  const f = launchBomb(s, b, 'throw1', dir, handFrom(x, y, dir));
+  f.glove = true;
+  advance(s, f, []);
 }
 
 /** Solta a bomba da mão: cai na casa se estiver livre; senão some e volta ao dono. */

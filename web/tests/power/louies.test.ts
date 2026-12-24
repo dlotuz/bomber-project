@@ -14,7 +14,7 @@ describe('regra louies', () => {
   it('a Clássica PB liga os Louies; as outras fases não (e a regra nem aparece nelas)', () => {
     const setup = { mode: 'ffa' as const, slots: ['human', 'cpu'] as const, teams: [0, 1], chars: [0, 1],
       rules: { cpuLevel: 1 as const, matches: 3, timeIdx: 2, suddenDeath: false, badBomber: false, racer: false } };
-    expect(configFromSetup({ ...setup, slots: [...setup.slots], stage: 14 }, false, ['kb', 'kb']).rules.louies).toBe(true);
+    expect(configFromSetup({ ...setup, slots: [...setup.slots], stage: 19 }, false, ['kb', 'kb']).rules.louies).toBe(true);
     expect('louies' in configFromSetup({ ...setup, slots: [...setup.slots], stage: 1 }, false, ['kb', 'kb']).rules).toBe(false);
   });
   it('com louies o ovo sorteia só os 5 Louies (e o ovo guarda o tipo nos 4 bits)', () => {

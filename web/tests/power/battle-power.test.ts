@@ -17,14 +17,14 @@ afterEach(() => withPack(false));
 describe('batalha na fase Clássica PB', () => {
   it('com o pacote: base de 320, campo deslocado 32 px e sem os efeitos de pixel', () => {
     withPack(true);
-    const b = start('?quick&stage=14&players=3&humans=1');
+    const b = start('?quick&stage=19&players=3&humans=1');
     expect(b.baseWidth?.()).toBe(320);
     expect(b.fieldDx()).toBe(32);
     expect(b.fx?.()).toBeNull();
   });
   it('sem o pacote: cai no desenho da fase 1 (base de 256, sem deslocamento)', () => {
     withPack(false);
-    const b = start('?quick&stage=14&players=3&humans=1');
+    const b = start('?quick&stage=19&players=3&humans=1');
     expect(b.baseWidth?.()).toBe(256);
     expect(b.fieldDx()).toBe(0);
   });

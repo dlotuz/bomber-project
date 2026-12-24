@@ -3,8 +3,10 @@ import { PAD_NAMES } from '../../input/input';
 
 export const STAGE_NAMES_PT = ['O Clássico', 'Rápido e Devagar', 'Bombardeio Orbital', 'Não Me Empurre', 'Escola de Choques',
   'Piso Traiçoeiro', 'Esconde-Explode', 'Caça-Níquel', 'Gangorra', 'Alfaiataria',
-  // 11 em diante: cópias com outra paleta (game/stages.ts); a 14 é a arena clássica do Power Bomberman
-  'O Clássico Noturno', 'O Clássico Gelado', 'O Clássico em Brasa', 'Clássica PB'] as const;
+  // 11 em diante: cópias da fase 1 (game/stages.ts). 11–13: outra paleta; 14–18: ambientação de outra arena;
+  // 19: a arena clássica do Power Bomberman
+  'O Clássico Noturno', 'O Clássico Gelado', 'O Clássico em Brasa',
+  'Arquibancada', 'Campo Aberto', 'Selva', 'Cidade Grande', 'Discoteca', 'Clássica PB'] as const;
 
 export const RACER_PRIZE_NAMES = {
   'bomb+1': 'BOMBA +1', pierce: 'BOMBA PERFURANTE', 'fire+1': 'FOGO +1', fullFire: 'FOGO TOTAL', 'speed+1': 'PATINS +1',
@@ -38,8 +40,17 @@ export const S = {
     title: 'Escolha um personagem!', tags: ['1P', '2P', '3P', '4P', '5P'], allReady: 'TUDO PRONTO', help: 'A: ESCOLHER   B: VOLTAR',
   },
   teams: { title: 'Escolha as equipes!', vs: 'VS', help: 'ESQ/DIR: LADO  A: OK  B: VOLTAR' },
-  stage: { title: 'Escolha a fase!', stage: (n: number) => `Fase ${n}`, names: STAGE_NAMES_PT, battle: 'BATALHA!' },
-  battle: { pause: 'PAUSA!', hurry: 'RÁPIDO!!', timeUp: 'TEMPO ESGOTADO!', timeUpShort: 'TEMPO!', disconnected: (n: number) => `CONTROLE ${n} DESCONECTADO` },
+  stage: {
+    title: 'Escolha a fase!', stage: (n: number) => `Fase ${n}`, names: STAGE_NAMES_PT, battle: 'BATALHA!',
+    // ALEATÓRIO (game/stage-choice.ts): sorteia uma das fases visíveis ao confirmar
+    random: 'Aleatório', randomStage: 'Fase ?',
+  },
+  battle: {
+    pauseTitle: 'Jogo pausado!', pauseMenu: { resume: 'Continuar', players: 'Jogadores', rules: 'Regras', chars: 'Trocar personagem', stage: 'Trocar mapa',
+      controls: 'Controles', gameplay: 'Jogabilidade', options: 'Som e tela', draw: 'Encerrar rodada', quit: 'Sair da partida' },
+    nextStage: 'MAPA DA PRÓXIMA RODADA:', nextStageName: (name: string) => name.toUpperCase(),
+    nextRules: 'JOGADORES/REGRAS NOVOS NA PRÓXIMA RODADA',
+    pause: 'PAUSA!', hurry: 'RÁPIDO!!', timeUp: 'TEMPO ESGOTADO!', timeUpShort: 'TEMPO!', disconnected: (n: number) => `CONTROLE ${n} DESCONECTADO` },
   score: { title: 'PLACAR', tags: ['1P', '2P', '3P', '4P', '5P'] },
   draw: { title: 'EMPATE' },
   victory: { title: 'VITÓRIA!' },
@@ -52,13 +63,27 @@ export const S = {
     spawns: 'SPAWNS ALEATÓRIOS', escape: 'SOLTAR DA LUVA', slot: 'SLOT', slotEmpty: 'VAZIO', slotSave: 'SALVAR NO SLOT',
     slotLoad: 'CARREGAR DO SLOT', slotSaved: 'SALVO', slotLoaded: 'CARREGADO', devSlot: 'DEV CONTROLES', slotFixed: 'FIXO',
     allMounts: 'MONTARIAS EXTRAS', throwStun: 'PLAYER EM PLAYER: STUN', sleep: 'SONECA (SEG)', fx: 'EFEITOS VISUAIS', screen: 'TELA', screenHd: 'HD', screenClassic: 'CLÁSSICA', smooth: 'FILTRO SUAVE', touchStyle: 'CONTROLE NA TELA', touchJoystick: 'JOYSTICK', touchDpad: 'DIRECIONAL', music: 'VOLUME DA MÚSICA', sfx: 'VOLUME DOS EFEITOS',
+    // MÚSICA PRÓPRIA (audio/own-music.ts): arquivos de áudio do jogador no lugar da música da batalha
+    ownMusic: 'MÚSICA PRÓPRIA', ownAdd: 'ADICIONAR MÚSICAS...', ownAddShort: 'ADICIONAR', ownClear: 'APAGAR MINHAS MÚSICAS', ownNone: 'NENHUMA',
+    ownCount: (n: number) => `${n} ${n === 1 ? 'FAIXA' : 'FAIXAS'}`, ownCleared: 'APAGADAS',
     rom: 'ROM', romOk: 'CARREGADA ✓', romNo: 'NÃO CARREGADA', load: 'CARREGAR ROM...', forget: 'ESQUECER ROM',
     forgetAsk: 'ESQUECER A ROM? A: SIM  B: NÃO', reset: 'RESTAURAR PADRÃO', back: 'VOLTAR', no: 'NÃO', yes: 'SIM',
     powerHelp: 'SEM TECLA: Y FAZ P E SOCO  ESQ/DIR: APAGA',
     copyFrom: 'COPIAR DO', copyDone: 'COPIADO', copyHelp: (n: number) => `A: USA OS CONTROLES DO P${n}  ESQ/DIR: TROCA`,
     pressKey: 'NOVA TECLA? (ESC CANCELA)', pressPad: 'NOVO BOTÃO? (ESC CANCELA)', actions: ACTIONS,
     button: (n: number) => `BOTÃO ${n}`,
+    // CLIPE (src/clip): submenu das Opções
+    clipMenu: 'CLIPE', clipTitle: 'Clipe', clipOn: 'GRAVAR CLIPES', clipSec: 'DURAÇÃO', clipSecValue: (n: number) => `${n} S`,
+    clipKey: 'TECLA DO CLIPE', clipPad: 'BOTÃO DO CLIPE', clipNone: 'NENHUM', clipOnlyChrome: 'SÓ NO CHROME',
+    clipHelp: 'SALVA OS ÚLTIMOS SEGUNDOS DA PARTIDA', clipUnsupported: 'O CLIPE SÓ FUNCIONA NO CHROME',
+    clipBindHelp: 'A: TROCA  ESQ/DIR: APAGA', clipPressKey: 'NOVA TECLA? (ESC CANCELA)', clipPressPad: 'NOVO BOTÃO? (ESC CANCELA)',
+    clipConflict: (action: string, who: string) => `CONFLITO: ${action} DO ${who}`, clipOnline: 'ONLINE',
+    clipFolder: 'PASTA', clipDownloads: 'DOWNLOADS', clipFolderHelp: 'A: ESCOLHE  ESQ/DIR: DOWNLOADS',
+    clipFolderFail: 'ABRA COM O TECLADO OU O MOUSE',
   },
+  /** Avisos do CLIPE na partida (src/clip/controller.ts). */
+  clip: { saved: 'CLIPE SALVO!', empty: 'CLIPE AINDA VAZIO', failed: 'FALHA AO SALVAR O CLIPE', cancelled: 'CLIPE CANCELADO',
+    noFolder: 'SEM ACESSO A PASTA: FOI PARA DOWNLOADS' },
   online: {
     menu: 'SALA ONLINE', title: 'Sala online',
     name: 'NOME', create: 'CRIAR SALA', code: 'CÓDIGO', join: 'ENTRAR NA SALA', back: 'VOLTAR', empty: '---',
@@ -96,26 +121,34 @@ const uniq = (u: Use[]): Use[] => [...new Map(u.map(x => [`${x.style}|${x.text}`
 /** Todo par (estilo, texto) que o jogo desenha. Base dos testes de cobertura (T4, T16–T18, T22). */
 export const STRING_USES: readonly Use[] = uniq([
   ...as('titleMenu', [S.title.normal, S.title.battle, S.title.options, S.title.pressStart]),
-  ...as('menuTitle', [S.vs.title, S.players.title, S.rules.title, S.chars.title, S.teams.title, S.options.title, S.options.controlsTitle, S.options.gameplayTitle, S.online.title,
-    S.online.titleFriends, S.online.titleQuick, S.online.titleCreate, S.online.titlePassword, S.online.titleAccount, S.online.titleConfig, S.online.titleControls]),
+  ...as('menuTitle', [S.vs.title, S.players.title, S.rules.title, S.chars.title, S.teams.title, S.options.title, S.options.controlsTitle, S.options.gameplayTitle, S.options.clipTitle, S.online.title,
+    S.online.titleFriends, S.online.titleQuick, S.online.titleCreate, S.online.titlePassword, S.online.titleAccount, S.online.titleConfig, S.online.titleControls, S.battle.pauseTitle]),
   ...as('menuItem', [S.vs.royale, S.vs.champ, S.vs.mania, S.vs.ffa, S.vs.team, ...S.players.row, S.players.human, S.players.cpu,
-    S.players.off, ...S.rules.labels, S.rules.controls, S.rules.gameplay, ...S.rules.cpu, ...S.rules.crowns, ...S.rules.time, S.rules.no, S.rules.yes, S.teams.vs]),
+    S.players.off, ...S.rules.labels, S.rules.controls, S.rules.gameplay, ...S.rules.cpu, ...S.rules.crowns, ...S.rules.time, S.rules.no, S.rules.yes, S.teams.vs,
+    ...Object.values(S.battle.pauseMenu)]),
   ...as('spriteBlue', [S.stage.title, ...Array.from({ length: 10 }, (_, i) => S.stage.stage(i + 1)), ...STAGE_NAMES_PT]),
   ...as('banner', [S.battle.pause, S.battle.hurry, S.battle.timeUp, S.battle.timeUpShort, S.racer.press]),
   ...as('ascii8', [
-    ...[1, 2, 3, 4].map(S.battle.disconnected), ...S.score.tags, ...S.chars.tags, S.chars.allReady, S.chars.help, S.teams.help, S.racer.prize, ...Object.values(RACER_PRIZE_NAMES),
+    ...[1, 2, 3, 4].map(S.battle.disconnected), S.battle.nextStage, S.battle.nextRules, ...STAGE_NAMES_PT.map(S.battle.nextStageName), ...S.score.tags, ...S.chars.tags, S.chars.allReady, S.chars.help, S.teams.help, S.racer.prize, ...Object.values(RACER_PRIZE_NAMES),
     ...[1, 2, 3, 4, 5].map(S.options.player), ...Object.values(DEVICE_NAMES), ...[1, 2, 3, 4, 5].map(S.options.controls),
     S.options.device, S.options.all, S.options.copyFrom, S.options.copyDone, ...[1, 2, 3, 4, 5].flatMap(n => [S.options.copyHelp(n), `P${n}`]), S.options.playerHelp, S.options.pressAny, ...PAD_NAMES, '---', S.options.controlsMenu, S.options.gameplayMenu, S.options.slot, S.options.slotEmpty, S.options.slotSave,
-    S.options.slotLoad, S.options.slotSaved, S.options.slotLoaded, S.options.spawns, S.options.escape, S.options.throwStun, S.options.sleep, S.options.fx, S.options.screen, S.options.screenHd, S.options.screenClassic, S.options.smooth, S.options.touchStyle, S.options.touchJoystick, S.options.touchDpad, S.options.music, S.options.sfx, S.options.rom, S.options.romOk,
+    S.options.slotLoad, S.options.slotSaved, S.options.slotLoaded, S.options.spawns, S.options.escape, S.options.throwStun, S.options.sleep, S.options.fx, S.options.screen, S.options.screenHd, S.options.screenClassic, S.options.smooth, S.options.touchStyle, S.options.touchJoystick, S.options.touchDpad, S.options.music, S.options.sfx, S.options.ownMusic, S.options.ownAdd, S.options.ownAddShort, S.options.ownClear, S.options.ownNone,
+    ...[1, 2, 10].map(S.options.ownCount), S.options.ownCleared, S.options.rom, S.options.romOk,
     S.options.romNo, S.options.load, S.options.forget, S.options.forgetAsk, S.options.reset, S.options.back, S.options.no,
     S.options.yes, S.options.pressKey, S.options.pressPad, ...Object.values(ACTIONS),
     ...Array.from({ length: 32 }, (_, i) => S.options.button(i)),
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 -+.:!?', 'ESPAÇO', '0 1 2 3 4 5 6 7 8 9 10',
     S.options.devSlot, S.options.slotFixed, S.options.allMounts,
+    S.options.clipMenu, S.options.clipOn, S.options.clipSec, ...[10, 15, 30].map(n => S.options.clipSecValue(n)), S.options.clipKey,
+    S.options.clipPad, S.options.clipNone, S.options.clipOnlyChrome, S.options.clipHelp, S.options.clipUnsupported, S.options.clipBindHelp,
+    S.options.clipPressKey, S.options.clipPressPad, S.options.clipOnline,
+    S.options.clipFolder, S.options.clipDownloads, S.options.clipFolderHelp, S.options.clipFolderFail,
+    ...Object.values(ACTIONS).flatMap(a => [1, 2, 3, 4, 5].map(n => S.options.clipConflict(a, `P${n}`)).concat(S.options.clipConflict(a, S.options.clipOnline))),
+    ...Object.values(S.clip),
     ...[1, 2, 3, 4, 5].map(S.lobby.player), S.lobby.human, S.lobby.cpu, S.lobby.off, S.lobby.playersHelp, ...S.lobby.rules,
     ...S.lobby.levels, ...S.lobby.time, S.lobby.no, S.lobby.yes, S.lobby.rulesHelp,
     S.online.name, S.online.create, S.online.code, S.online.join, S.online.back, S.online.empty, S.online.you, S.online.cpu,
-    S.online.off, S.online.stage, S.online.crowns, S.online.time, S.online.level, S.online.sudden, S.online.bad,
+    S.online.off, S.online.stage, S.stage.random.toUpperCase(), S.online.crowns, S.online.time, S.online.level, S.online.sudden, S.online.bad,
     S.online.controls, S.online.invite, S.online.copy, S.online.copied, S.online.start, S.online.waitHost, S.online.playing, S.online.leave,
     S.online.connecting, S.online.typing, S.online.needName, S.online.needCode, S.online.help, S.online.guestHelp,
     S.online.players, S.online.rules, S.online.roomCode, S.online.copyHelp, S.online.levelShort, S.online.badShort,
